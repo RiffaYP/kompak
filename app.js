@@ -7,8 +7,8 @@ let D = { q: null, units: {}, r: null, cls: null, feedbacks: [] }; // data siswa
 let T = { classes: [], sel: null, rows: [], open: null, feedbacks: {} }; // data guru
 let A = { teachers: [], students: [], classes: [] };      // data admin
 const TOTAL = 7; // kuesioner + 5 unit + refleksi
-const STUDENT_DOMAIN = 'siswa.kompak.id';
-const uname = e => String(e || '').replace('@' + STUDENT_DOMAIN, '');
+const STUDENT_DOMAIN = 'kompak.online';
+const uname = e => String(e || '').replace('@' + STUDENT_DOMAIN, '').replace(/^siswa_/, '');
 const fmtDate = d => {
   if (!d) return '-';
   try {
@@ -162,7 +162,7 @@ ${(admin || guru) ? `<div class="fld"><label>${admin ? 'Email Administrator' : '
     if (role === 'siswa') {
       const u = email.replace(/\s+/g, '');
       if (!/^[0-9]{3,20}$/.test(u)) return toast('NIS harus berupa angka saja (3-20 digit).', true);
-      email = u + '@' + STUDENT_DOMAIN;
+      email = 'siswa_' + u + '@' + STUDENT_DOMAIN;
     }
     btn.disabled = true;
     try {

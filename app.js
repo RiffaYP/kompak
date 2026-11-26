@@ -224,6 +224,8 @@ function renderLoadError(msg, retryFn) {
 const guideHtml = () => `<div class="grid"><div class="card"><h3 style="margin-top:0">Tujuan penggunaan</h3><p>Melalui media KOMPAK, kamu diharapkan dapat:</p><ol>${INTRO.goals.map(g => `<li>${g}</li>`).join('')}</ol></div>
 <div class="card"><h3 style="margin-top:0">Petunjuk penggunaan</h3><p>Agar lebih mudah menggunakan KOMPAK, ikuti langkah berikut:</p><ol>${INTRO.steps.map(g => `<li>${g}</li>`).join('')}</ol></div></div>`;
 
+const footerHtml = (showAdmin = true) => `<footer class="ftr"><p class="ftr-credit">Designed &amp; Conceptualized by <b>Fahri Arifin</b></p><p class="ftr-credit">Developed in Collaboration with <b>Riffa &amp; Rifki</b></p><p class="ftr-copy">© 2026 KOMPAK. All Rights Reserved.</p>${showAdmin ? '<p class="ftr-admin"><a href="#masuk/admin">Masuk Administrator</a></p>' : ''}</footer>`;
+
 function homeView() {
   setTitle();
   app.innerHTML = `<header class="hero"><div class="logo-card"><img src="logo.png" alt="Logo KOMPAK - Kenali Potensi dan Arah Karier"></div><h1 class="sr">KOMPAK - Kenali Potensi dan Arah Karier</h1>
@@ -233,7 +235,7 @@ function homeView() {
 <main class="wrap"><h2>Tujuan dan petunjuk penggunaan</h2>${guideHtml()}
 <h2 style="margin-top:28px">Lima unit pembelajaran</h2><p>Setiap unit saling berkaitan. Pelajari semuanya agar kamu semakin memahami arah masa depanmu.</p>
 <div class="card unit-list-card"><ol class="unit-list">${UNITS.map(u => `<li class="unit-row"><span class="unit-ico" aria-hidden="true">${ART.units[u.n - 1]}</span><div class="unit-body"><span class="unit-kicker">Unit ${u.n}</span><h3>${u.t}</h3><p class="mu">${u.d}</p></div></li>`).join('')}</ol></div></main>
-<footer class="ftr"><p>© KOMPAK · <a href="#masuk/admin">Masuk Administrator</a></p></footer>`;
+${footerHtml(true)}`;
 }
 
 // ---------- Login / Daftar ----------
@@ -264,7 +266,7 @@ ${(admin || guru) ? `<div class="fld"><label for="${emId}">${admin ? 'Email Admi
 ${pwField(pwId, 'Kata sandi', `section-${role} ${reg ? 'new-password' : 'current-password'}`)}
 <button type="submit" class="btn" style="width:100%">${reg ? 'Daftar' : 'Masuk'}</button></form>
 ${authLinks}</div></main>
-<footer class="ftr"><p>© KOMPAK · <a href="#masuk/admin">Masuk Administrator</a></p></footer>`;
+${footerHtml(true)}`;
 
   bindPwToggles(app);
 
@@ -964,7 +966,7 @@ function renderAdmin() {
   </tbody></table></div>` : '<p class="mu">Belum ada siswa terdaftar.</p>'}
 </div>
 </main>
-<footer class="ftr"><p>© KOMPAK</p></footer>`;
+${footerHtml(false)}`;
 
   bindTopbar(() => window.scrollTo(0, 0));
   bindPwToggles(app);

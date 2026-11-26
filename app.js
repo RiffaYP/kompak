@@ -130,7 +130,7 @@ function homeView() {
 <main class="wrap"><h2>Tujuan dan Petunjuk Penggunaan</h2>${guideHtml()}
 <h2 style="margin-top:28px">Lima Unit Pembelajaran</h2><p>Setiap unit saling berkaitan. Pelajari semuanya agar kamu semakin memahami arah masa depanmu.</p>
 <div class="grid">${UNITS.map(u => `<div class="card"><div class="ico">${ART.units[u.n - 1]}</div><span class="tag">UNIT ${u.n}</span><h3 style="margin-top:0">${u.t}</h3><p class="mu">${u.d}</p></div>`).join('')}</div></main>
-<footer class="ftr"><p>© KOMPAK · Administrator: Fahri Arifin · <a href="#masuk/admin">Login Administrator</a></p></footer>`;
+<footer class="ftr"><p>© KOMPAK · <a href="#masuk/admin">Login Administrator</a></p></footer>`;
 }
 
 // ---------- Login / Daftar ----------
@@ -138,9 +138,9 @@ function authView(role, reg) {
   const guru = role === 'guru', admin = role === 'admin';
   const title = admin ? 'Masuk Administrator' : guru ? 'Masuk Guru BK' : reg ? 'Buat Akun Siswa' : 'Masuk Siswa';
   const subtitle = admin
-    ? '<p class="mu">Panel kelola website &amp; akun Guru BK. Administrator: <b>Fahri Arifin</b>.</p>'
+    ? '<p class="mu">Panel kelola website &amp; akun Guru BK.</p>'
     : guru
-    ? '<p class="mu">Akun Guru BK dibuat oleh Administrator (<b>Fahri Arifin</b>). Belum punya akun? Silakan hubungi administrator.</p>'
+    ? '<p class="mu">Akun Guru BK dibuat oleh Administrator. Belum punya akun? Silakan hubungi administrator.</p>'
     : '';
 
   app.innerHTML = `<main class="wrap"><div class="card auth"><a href="#beranda" class="logo"><img src="logo-icon.png" alt="" width="40" height="40"><span>KOMPAK</span></a>
@@ -150,8 +150,8 @@ ${subtitle}
 ${(admin || guru) ? `<div class="fld"><label>${admin ? 'Email Administrator' : 'Email'}</label><input id="em" type="email" required autocomplete="email" placeholder="${admin ? 'fahri.arifin@kompak.online' : 'email@sekolah.sch.id'}"></div>` : '<div class="fld"><label>NIS</label><input id="em" required inputmode="numeric" pattern="[0-9]{3,20}" minlength="3" maxlength="20" autocomplete="username" placeholder="Masukkan NIS (angka saja)"></div>'}
 <div class="fld"><label>Kata sandi</label><input id="pw" type="password" required minlength="6" autocomplete="${reg ? 'new-password' : 'current-password'}"></div>
 <button class="btn" style="width:100%">${reg ? 'Daftar' : 'Masuk'}</button></form>
-<p style="margin-top:16px;text-align:center">${admin ? '<a href="#beranda">‹ Beranda</a> · <a href="#masuk/guru">Guru BK</a> · <a href="#masuk/siswa">Siswa</a>' : guru ? '<a href="#masuk/siswa">Masuk sebagai Siswa</a> · <a href="#masuk/admin">Administrator</a>' : reg ? 'Sudah punya akun? <a href="#masuk/siswa">Masuk</a>' : 'Belum punya akun? <a href="#daftar/siswa">Daftar</a> · <a href="#masuk/guru">Guru BK</a> · <a href="#masuk/admin">Admin</a>'}</p></div></main>
-<footer class="ftr"><p>© KOMPAK · Administrator: Fahri Arifin · <a href="#masuk/admin">Login Administrator</a></p></footer>`;
+<p style="margin-top:16px;text-align:center">${admin ? '<a href="#beranda">‹ Beranda</a> · <a href="#masuk/guru">Guru BK</a> · <a href="#masuk/siswa">Siswa</a>' : guru ? '<a href="#masuk/siswa">Masuk sebagai Siswa</a>' : reg ? 'Sudah punya akun? <a href="#masuk/siswa">Masuk</a>' : 'Belum punya akun? <a href="#daftar/siswa">Daftar</a> · <a href="#masuk/guru">Guru BK</a>'}</p></div></main>
+<footer class="ftr"><p>© KOMPAK · <a href="#masuk/admin">Login Administrator</a></p></footer>`;
 
   document.getElementById('af').onsubmit = async e => {
     e.preventDefault();
@@ -345,8 +345,8 @@ async function teacherView() {
   if (T.sel) await loadClass(T.sel);
   renderTeacher();
 }
-async function loadClass(cid) {
-  T.open = null;
+async function loadClass(cid, keepOpen = false) {
+  if (!keepOpen) T.open = null;
   const { data: ms } = await sb.from('class_members').select('student_id, joined_at').eq('class_id', cid);
   const ids = (ms || []).map(m => m.student_id);
   if (!ids.length) { T.rows = []; T.feedbacks = {}; return; }
@@ -433,7 +433,7 @@ function classPanel(c) {
   const open = T.rows.find(r => r.id === T.open);
   const sFbs = open ? ((T.feedbacks && T.feedbacks[open.id]) || []) : [];
   const fbsHtml = sFbs.map(f =>
-    `<div class="fb-item"><div class="fb-head"><b>${esc(f.teacher_name || 'Guru BK')}</b><span class="mu" style="font-size:.8rem">${fmtDate(f.created_at)}</span></div><p class="fb-body">${esc(f.message)}</p></div>`
+    `<div class="fb-item"><div class="fb-head"><b>${esc(f.teacher_name || 'Guru BK')}</b><span style="display:flex;align-items:center;gap:8px"><span class="mu" style="font-size:.8rem">${fmtDate(f.created_at)}</span><button class="btn sm alt" data-del-fb="${f.id}" style="padding:2px 8px;font-size:.75rem">Hapus</button></span></div><p class="fb-body">${esc(f.message)}</p></div>`
   ).join('');
 
   return `<div class="card"><h2>${esc(c.name)}</h2><p class="mu" style="margin:0">Bagikan kode kelas ini kepada siswa:</p><div class="code">${esc(c.code)}</div></div>
@@ -533,7 +533,9 @@ function renderTeacher() {
         });
         if (error) throw error;
         toast('Pesan feedback terkirim ke siswa.');
-        await loadClass(T.sel);
+        const curOpen = T.open;
+        await loadClass(T.sel, true);
+        T.open = curOpen;
         renderTeacher();
       } catch (err) {
         toast(err.message, true);
@@ -541,6 +543,25 @@ function renderTeacher() {
       }
     };
   }
+
+  app.querySelectorAll('[data-del-fb]').forEach(btn => {
+    btn.onclick = async () => {
+      if (!confirm('Hapus catatan feedback ini?')) return;
+      btn.disabled = true;
+      try {
+        const { error } = await sb.from('student_feedback').delete().eq('id', btn.dataset.delFb);
+        if (error) throw error;
+        toast('Catatan feedback dihapus.');
+        const curOpen = T.open;
+        await loadClass(T.sel, true);
+        T.open = curOpen;
+        renderTeacher();
+      } catch (err) {
+        toast(err.message, true);
+        btn.disabled = false;
+      }
+    };
+  });
 }
 
 // ---------- Dashboard Administrator ----------
@@ -599,7 +620,7 @@ function renderAdmin() {
   </table></div>` : '<p class="mu">Belum ada siswa terdaftar.</p>'}
 </div>
 </main>
-<footer class="ftr"><p>© KOMPAK · Administrator: ${esc(adminName)}</p></footer>`;
+<footer class="ftr"><p>© KOMPAK</p></footer>`;
 
   document.getElementById('lo').onclick = logout;
 

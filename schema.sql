@@ -43,20 +43,15 @@ create table public.student_feedback (
   created_at timestamptz default now()
 );
 
--- Akun baru dari pendaftaran umum default menjadi siswa
+-- Keamanan: Akun baru dari pendaftaran umum SELALU dipaksa menjadi siswa
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare
-  r text;
 begin
-  r := coalesce(new.raw_user_meta_data->>'role', 'siswa');
-  if r not in ('siswa','guru','admin') then r := 'siswa'; end if;
   insert into public.profiles(id, email, full_name, role)
-  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name',''), r)
+  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name',''), 'siswa')
   on conflict (id) do update set
     email = excluded.email,
-    full_name = case when excluded.full_name <> '' then excluded.full_name else profiles.full_name end,
-    role = case when excluded.role <> 'siswa' then excluded.role else profiles.role end;
+    full_name = case when excluded.full_name <> '' then excluded.full_name else profiles.full_name end;
   return new;
 end $$;
 drop trigger if exists on_auth_user_created on auth.users;
@@ -103,6 +98,7 @@ language plpgsql security definer set search_path = public, auth, extensions as 
 declare
   new_id uuid;
   enc_pw text;
+  existing_role text;
 begin
   if not public.is_admin() then
     raise exception 'Hanya administrator yang diizinkan.';
@@ -110,8 +106,15 @@ begin
   if length(coalesce(p_password,'')) < 6 then
     raise exception 'Kata sandi minimal 6 karakter.';
   end if;
+
   select id into new_id from auth.users where email = lower(trim(p_email));
   if new_id is not null then
+    select role into existing_role from public.profiles where id = new_id;
+    if existing_role = 'admin' then
+      raise exception 'Tidak dapat mengubah akun Administrator menjadi Guru BK.';
+    end if;
+    enc_pw := extensions.crypt(p_password, extensions.gen_salt('bf'));
+    update auth.users set encrypted_password = enc_pw where id = new_id;
     update public.profiles set role = 'guru', full_name = coalesce(nullif(trim(p_name),''), full_name) where id = new_id;
     return new_id;
   end if;
@@ -121,22 +124,24 @@ begin
 
   insert into auth.users (
     id, instance_id, email, encrypted_password, email_confirmed_at,
-    raw_app_meta_data, raw_user_meta_data, created_at, updated_at, role, aud
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at, role, aud,
+    confirmation_token, recovery_token, email_change_token_new, email_change
   ) values (
     new_id, '00000000-0000-0000-0000-000000000000',
     lower(trim(p_email)), enc_pw, now(),
     '{"provider":"email","providers":["email"]}'::jsonb,
     jsonb_build_object('full_name', trim(p_name), 'role', 'guru'),
-    now(), now(), 'authenticated', 'authenticated'
+    now(), now(), 'authenticated', 'authenticated',
+    '', '', '', ''
   );
 
   begin
     insert into auth.identities (
-      id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at
+      id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at
     ) values (
       new_id::text, new_id,
       jsonb_build_object('sub', new_id::text, 'email', lower(trim(p_email))),
-      'email', now(), now(), now()
+      'email', new_id::text, now(), now(), now()
     );
   exception when others then
   end;
@@ -225,21 +230,23 @@ begin
   if not exists (select 1 from auth.users where email = 'fahri.arifin@kompak.online') then
     insert into auth.users (
       id, instance_id, email, encrypted_password, email_confirmed_at,
-      raw_app_meta_data, raw_user_meta_data, created_at, updated_at, role, aud
+      raw_app_meta_data, raw_user_meta_data, created_at, updated_at, role, aud,
+      confirmation_token, recovery_token, email_change_token_new, email_change
     ) values (
       admin_uid, '00000000-0000-0000-0000-000000000000',
       'fahri.arifin@kompak.online', enc_pw, now(),
       '{"provider":"email","providers":["email"]}'::jsonb,
       jsonb_build_object('full_name', 'Fahri Arifin', 'role', 'admin'),
-      now(), now(), 'authenticated', 'authenticated'
+      now(), now(), 'authenticated', 'authenticated',
+      '', '', '', ''
     );
     begin
       insert into auth.identities (
-        id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at
+        id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at
       ) values (
         admin_uid::text, admin_uid,
         jsonb_build_object('sub', admin_uid::text, 'email', 'fahri.arifin@kompak.online'),
-        'email', now(), now(), now()
+        'email', admin_uid::text, now(), now(), now()
       );
     exception when others then end;
     insert into public.profiles (id, email, full_name, role)

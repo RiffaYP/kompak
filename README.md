@@ -31,10 +31,11 @@ Aplikasi web bimbingan karier interaktif berbasis static web (HTML, CSS, Vanilla
 ## Peran & Hak Akses Pengguna
 
 ### 1. Administrator
-- **Akses**: Masuk melalui tautan **Login Administrator** pada footer paling bawah halaman.
+- **Akses**: Masuk melalui tautan **Masuk Administrator** pada footer paling bawah halaman.
 - **Fitur**:
   - Ringkasan statistik (jumlah Guru BK, Siswa, dan Kelas).
   - Pendaftaran akun Guru BK baru (Guru BK tidak dapat mendaftar mandiri). Akun dibuat aplikasi lewat signup native Supabase, lalu perannya diubah menjadi `guru` memakai fungsi `admin_set_role`.
+  - Reset kata sandi akun seluruh Siswa (menggunakan NIS) dan Guru BK (menggunakan email) melalui fungsi `reset_user_password`.
   - Manajemen akun Guru BK: hapus akun.
   - Manajemen kelas & siswa: hapus kelas dan hapus akun siswa.
   - Pemantauan seluruh kelas dan siswa terdaftar.
@@ -43,13 +44,14 @@ Aplikasi web bimbingan karier interaktif berbasis static web (HTML, CSS, Vanilla
 - **Akses**: Masuk melalui tombol **Masuk sebagai Guru BK** (akun didaftarkan oleh Administrator).
 - **Fitur**:
   - Pembuatan kelas bimbingan, penerbitan kode kelas unik, salin kode, dan hapus kelas.
+  - Reset kata sandi Siswa yang berada di kelas bimbingannya (menggunakan NIS).
   - Pemantauan progres pembelajaran siswa, hasil kuesioner awal, dan evaluasi refleksi akhir.
   - Grafik perbandingan pemahaman awal dan akhir siswa per aspek.
   - Pengiriman dan penghapusan catatan/feedback bimbingan langsung ke halaman profil siswa.
   - Ekspor rekapitulasi data kelas ke format CSV (kompatibel Excel & Google Sheets).
 
 ### 3. Siswa
-- **Akses**: Pendaftaran dan login mandiri menggunakan NIS (angka) dan kata sandi.
+- **Akses**: Pendaftaran dan login mandiri menggunakan NIS (angka) dan kata sandi. Tidak tersedia fitur ganti kata sandi mandiri; jika lupa atau ingin mengganti sandi, siswa menghubungi Guru BK yang mengelola kelasnya.
 - **Fitur**:
   - **Sistem Kunci Kelas**: Siswa yang belum bergabung ke kelas terkunci di tab Profil. Materi unit dan kuesioner terbuka setelah memasukkan kode kelas dari Guru BK.
   - **Kuesioner Pengenalan Diri**: Menghasilkan skor otomatis (rentang 5-20 poin) dengan 4 kategori kesiapan (*Tahap Awal*, *Perlu Pendalaman*, *Cukup Siap*, *Sangat Siap*).

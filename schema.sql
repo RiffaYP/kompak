@@ -101,67 +101,7 @@ end $$;
 revoke execute on function public.join_class(text) from anon, public;
 grant execute on function public.join_class(text) to authenticated;
 
--- Fungsi administrator untuk kelola akun Guru BK
-create or replace function public.admin_create_guru(p_email text, p_password text, p_name text)
-returns uuid
-language plpgsql security definer set search_path = public, auth, extensions as $$
-declare
-  new_id uuid;
-  enc_pw text;
-  existing_role text;
-begin
-  if not public.is_admin() then
-    raise exception 'Hanya administrator yang diizinkan.';
-  end if;
-  if length(coalesce(p_password,'')) < 6 then
-    raise exception 'Kata sandi minimal 6 karakter.';
-  end if;
-
-  select id into new_id from auth.users where email = lower(trim(p_email));
-  if new_id is not null then
-    select role into existing_role from public.profiles where id = new_id;
-    if existing_role = 'admin' then
-      raise exception 'Tidak dapat mengubah akun Administrator menjadi Guru BK.';
-    end if;
-    enc_pw := extensions.crypt(p_password, extensions.gen_salt('bf'));
-    update auth.users set encrypted_password = enc_pw where id = new_id;
-    update public.profiles set role = 'guru', full_name = coalesce(nullif(trim(p_name),''), full_name) where id = new_id;
-    return new_id;
-  end if;
-
-  new_id := gen_random_uuid();
-  enc_pw := extensions.crypt(p_password, extensions.gen_salt('bf'));
-
-  insert into auth.users (
-    id, instance_id, email, encrypted_password, email_confirmed_at,
-    raw_app_meta_data, raw_user_meta_data, created_at, updated_at, role, aud,
-    confirmation_token, recovery_token, email_change_token_new, email_change,
-    email_change_token_current, phone_change, phone_change_token, reauthentication_token
-  ) values (
-    new_id, '00000000-0000-0000-0000-000000000000',
-    lower(trim(p_email)), enc_pw, now(),
-    '{"provider":"email","providers":["email"]}'::jsonb,
-    jsonb_build_object('full_name', trim(p_name), 'role', 'guru'),
-    now(), now(), 'authenticated', 'authenticated',
-    '', '', '', '',
-    '', '', '', ''
-  );
-
-  begin
-    insert into auth.identities (
-      id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at
-    ) values (
-      gen_random_uuid(), new_id,
-      jsonb_build_object('sub', new_id::text, 'email', lower(trim(p_email))),
-      'email', new_id::text, now(), now(), now()
-    );
-  exception when others then
-  end;
-
-  update public.profiles set role = 'guru', full_name = trim(p_name) where id = new_id;
-  return new_id;
-end $$;
-
+-- Fungsi administrator untuk mengubah peran akun
 create or replace function public.admin_set_role(p_user_id uuid, p_role text)
 returns void
 language plpgsql security definer set search_path = public as $$
@@ -180,12 +120,12 @@ begin
   delete from auth.users where id = p_user_id;
 end $$;
 
-revoke execute on function public.admin_create_guru(text, text, text) from anon, public;
-grant execute on function public.admin_create_guru(text, text, text) to authenticated;
 revoke execute on function public.admin_set_role(uuid, text) from anon, public;
 grant execute on function public.admin_set_role(uuid, text) to authenticated;
 revoke execute on function public.admin_delete_user(uuid) from anon, public;
 grant execute on function public.admin_delete_user(uuid) to authenticated;
+-- Catatan: pembuatan akun Guru BK dilakukan aplikasi lewat signup native Supabase,
+-- lalu perannya diubah memakai admin_set_role(). Tidak ada fungsi pembuat user manual.
 
 -- Row Level Security
 alter table public.profiles enable row level security;

@@ -19,11 +19,11 @@ Aplikasi web bimbingan karier interaktif berbasis static web (HTML, CSS, Vanilla
 ## Pengaturan Supabase
 1. Buka dashboard proyek di [supabase.com](https://supabase.com).
 2. Masuk ke **SQL Editor**, buat query baru, tempel seluruh kode dari `schema.sql`, lalu klik **Run**.
-   - Skema ini membuat seluruh tabel, trigger keamanan (mencegah eskalasi role), fungsi pengelola akun guru oleh admin, dan kebijakan RLS.
+   - Skema ini membuat seluruh tabel, trigger keamanan (mencegah eskalasi role ke admin dari pendaftaran publik), dan kebijakan RLS. Aman dijalankan berulang kali (idempoten).
 3. Buat akun Administrator terlebih dahulu (daftar lewat form biasa atau Supabase Authentication > Users), lalu ubah perannya di SQL Editor:
    - `update public.profiles set role = 'admin', full_name = 'Fahri Arifin' where email = 'fahri.arifin@kompak.online';`
 4. Masuk ke **Project Settings > API**. Pastikan nilai **Project URL** dan **anon public key** sesuai dengan yang tercantum di `config.js`.
-5. Masuk ke **Authentication > Providers > Email**. Nonaktifkan opsi **Confirm email** agar akun pengguna dapat langsung masuk setelah pendaftaran.
+5. Masuk ke **Authentication > Providers > Email**. Aktifkan **Enable Email provider** dan **Enable email signups**, serta nonaktifkan **Confirm email** agar akun pengguna dapat langsung masuk setelah pendaftaran.
 6. Masuk ke **Authentication > URL Configuration**. Pada kolom **Site URL**, masukkan alamat website produksi: `https://kompak.online`.
 
 ---
@@ -34,8 +34,9 @@ Aplikasi web bimbingan karier interaktif berbasis static web (HTML, CSS, Vanilla
 - **Akses**: Masuk melalui tautan **Login Administrator** pada footer paling bawah halaman.
 - **Fitur**:
   - Ringkasan statistik (jumlah Guru BK, Siswa, dan Kelas).
-  - Pendaftaran akun Guru BK baru (Guru BK tidak dapat mendaftar mandiri).
-  - Manajemen dan penghapusan akun Guru BK.
+  - Pendaftaran akun Guru BK baru (Guru BK tidak dapat mendaftar mandiri). Akun dibuat aplikasi lewat signup native Supabase, lalu perannya diubah menjadi `guru` memakai fungsi `admin_set_role`.
+  - Manajemen akun Guru BK: hapus akun.
+  - Manajemen kelas & siswa: hapus kelas dan hapus akun siswa.
   - Pemantauan seluruh kelas dan siswa terdaftar.
 
 ### 2. Guru BK
@@ -53,7 +54,7 @@ Aplikasi web bimbingan karier interaktif berbasis static web (HTML, CSS, Vanilla
   - **Sistem Kunci Kelas**: Siswa yang belum bergabung ke kelas terkunci di tab Profil. Materi unit dan kuesioner terbuka setelah memasukkan kode kelas dari Guru BK.
   - **Kuesioner Pengenalan Diri**: Menghasilkan skor otomatis (rentang 5-20 poin) dengan 4 kategori kesiapan (*Tahap Awal*, *Perlu Pendalaman*, *Cukup Siap*, *Sangat Siap*).
   - **5 Unit Pembelajaran**: Pembelajaran bertahap disertai aktivitas reflektif.
-  - **Refleksi & Evaluasi**: Menghasilkan feedback otomatis berbasis evaluasi diri dan perbandingan peningkatan skor dari kuesioner awal.
+  - **Refleksi & Evaluasi**: Menghasilkan pesan feedback otomatis (judul kategori, skor, narasi, dan perbandingan peningkatan poin dari kuesioner awal) setelah siswa menekan tombol **Kirim refleksi**.
   - **Catatan Bimbingan**: Menampilkan pesan/feedback yang dikirimkan oleh Guru BK.
 
 ---
@@ -62,3 +63,4 @@ Aplikasi web bimbingan karier interaktif berbasis static web (HTML, CSS, Vanilla
 - File skrip dan pendaftaran umum (`handle_new_user`) secara ketat membatasi pendaftaran publik hanya dengan role `siswa`.
 - Anon key aman diakses secara publik karena seluruh operasi data dilindungi oleh Supabase Row Level Security (RLS).
 - Kredensial service role key tidak boleh dimasukkan ke dalam kode aplikasi frontend.
+- Tidak ada fungsi SQL yang membuat user secara manual; pembuatan akun Guru BK memakai signup native Supabase + `admin_set_role` untuk menghindari error skema GoTrue.

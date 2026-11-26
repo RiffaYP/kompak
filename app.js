@@ -247,18 +247,18 @@ function authView(role, reg) {
   const subtitle = admin
     ? '<p class="mu">Panel kelola website &amp; akun Guru BK.</p>'
     : guru
-    ? '<p class="mu">Akun Guru BK dibuat oleh Administrator. Belum punya akun? Silakan hubungi Administrator.</p>'
+    ? '<p class="mu">Akun Guru BK dikelola oleh Administrator. Belum punya akun atau lupa kata sandi? Silakan hubungi Administrator.</p>'
     : '';
 
   const authLinks = admin
-    ? '<p style="margin-top:16px;text-align:center"><a href="#beranda">‹ Beranda</a> · <a href="#masuk/siswa">Masuk sebagai Siswa</a> · <a href="#masuk/guru">Masuk sebagai Guru BK</a></p>'
+    ? '<div class="auth-links"><div class="auth-links-row"><a href="#masuk/siswa">Masuk sebagai Siswa</a><span class="mu" aria-hidden="true">·</span><a href="#masuk/guru">Masuk sebagai Guru BK</a></div><p><a href="#beranda">‹ Kembali ke Beranda</a></p></div>'
     : guru
-    ? '<p style="margin-top:16px;text-align:center"><a href="#masuk/siswa">Masuk sebagai Siswa</a></p>'
+    ? '<div class="auth-links"><p><a href="#masuk/siswa">Masuk sebagai Siswa</a></p><p><a href="#beranda">‹ Kembali ke Beranda</a></p></div>'
     : reg
-    ? '<p style="margin-top:16px;text-align:center">Sudah punya akun? <a href="#masuk/siswa">Masuk</a></p>'
-    : '<p style="margin:16px 0 6px;text-align:center">Belum punya akun? <a href="#daftar/siswa">Daftar</a></p><p style="margin:0;text-align:center"><a href="#masuk/guru">Masuk sebagai Guru BK</a></p><p class="mu" style="font-size:.84rem;margin:12px 0 0;text-align:center">Lupa kata sandi? Hubungi Guru BK yang mengelola kelasmu.</p>';
+    ? '<div class="auth-links"><p>Sudah punya akun? <a href="#masuk/siswa">Masuk</a></p></div>'
+    : '<div class="auth-links"><p>Belum punya akun? <a href="#daftar/siswa">Daftar</a></p><p><a href="#masuk/guru">Masuk sebagai Guru BK</a></p><p class="mu" style="font-size:.84rem;margin-top:4px">Lupa kata sandi? Hubungi Guru BK yang mengelola kelasmu.</p></div>';
 
-  app.innerHTML = `<main class="wrap"><div class="card auth"><a href="#beranda" class="logo"><img src="logo-icon.png" alt="" width="40" height="40"><span>KOMPAK</span></a>
+  app.innerHTML = `<main class="wrap auth-wrap"><div class="card auth"><a href="#beranda" class="logo"><img src="logo-icon.png" alt="" width="40" height="40"><span>KOMPAK</span></a>
 <h2 style="margin-top:12px">${title}</h2>
 ${subtitle}
 <form id="af">${reg ? `<div class="fld"><label for="${nmId}">Nama lengkap</label><input id="${nmId}" name="full_name" required autocomplete="section-${role} name"></div>` : ''}
@@ -266,7 +266,7 @@ ${(admin || guru) ? `<div class="fld"><label for="${emId}">${admin ? 'Email Admi
 ${pwField(pwId, 'Kata sandi', `section-${role} ${reg ? 'new-password' : 'current-password'}`)}
 <button type="submit" class="btn" style="width:100%">${reg ? 'Daftar' : 'Masuk'}</button></form>
 ${authLinks}</div></main>
-${footerHtml(true)}`;
+${footerHtml(!admin)}`;
 
   bindPwToggles(app);
 

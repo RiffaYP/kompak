@@ -135,13 +135,15 @@ begin
   insert into auth.users (
     id, instance_id, email, encrypted_password, email_confirmed_at,
     raw_app_meta_data, raw_user_meta_data, created_at, updated_at, role, aud,
-    confirmation_token, recovery_token, email_change_token_new, email_change
+    confirmation_token, recovery_token, email_change_token_new, email_change,
+    email_change_token_current, phone_change, phone_change_token, reauthentication_token
   ) values (
     new_id, '00000000-0000-0000-0000-000000000000',
     lower(trim(p_email)), enc_pw, now(),
     '{"provider":"email","providers":["email"]}'::jsonb,
     jsonb_build_object('full_name', trim(p_name), 'role', 'guru'),
     now(), now(), 'authenticated', 'authenticated',
+    '', '', '', '',
     '', '', '', ''
   );
 
@@ -149,7 +151,7 @@ begin
     insert into auth.identities (
       id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at
     ) values (
-      new_id::text, new_id,
+      gen_random_uuid(), new_id,
       jsonb_build_object('sub', new_id::text, 'email', lower(trim(p_email))),
       'email', new_id::text, now(), now(), now()
     );
@@ -174,6 +176,7 @@ returns void
 language plpgsql security definer set search_path = public, auth as $$
 begin
   if not public.is_admin() then raise exception 'Hanya administrator yang diizinkan.'; end if;
+  if p_user_id = auth.uid() then raise exception 'Tidak dapat menghapus akun sendiri.'; end if;
   delete from auth.users where id = p_user_id;
 end $$;
 

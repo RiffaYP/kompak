@@ -1,40 +1,49 @@
--- KOMPAK: skema database Supabase. Jalankan seluruh isi file ini di SQL Editor.
+-- KOMPAK: skema database Supabase idempotensial (bisa dijalankan berulang kali tanpa error).
 create extension if not exists pgcrypto with schema extensions;
 
-create table public.profiles (
+create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text, full_name text not null default '',
-  role text not null default 'siswa' check (role in ('siswa','guru','admin')),
+  role text not null default 'siswa',
   created_at timestamptz default now()
 );
-create table public.classes (
+
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check check (role in ('siswa','guru','admin'));
+
+create table if not exists public.classes (
   id uuid primary key default gen_random_uuid(),
   teacher_id uuid not null references public.profiles(id) on delete cascade,
   name text not null, code text not null unique,
   created_at timestamptz default now()
 );
-create table public.class_members (
+
+create table if not exists public.class_members (
   id uuid primary key default gen_random_uuid(),
   class_id uuid not null references public.classes(id) on delete cascade,
   student_id uuid not null unique references public.profiles(id) on delete cascade,
   joined_at timestamptz default now()
 );
-create table public.questionnaire_responses (
+
+create table if not exists public.questionnaire_responses (
   student_id uuid primary key references public.profiles(id) on delete cascade,
   answers jsonb not null, updated_at timestamptz default now()
 );
-create table public.unit_progress (
+
+create table if not exists public.unit_progress (
   student_id uuid references public.profiles(id) on delete cascade,
   unit int check (unit between 1 and 5),
   answers jsonb not null, completed boolean not null default true,
   updated_at timestamptz default now(),
   primary key (student_id, unit)
 );
-create table public.reflections (
+
+create table if not exists public.reflections (
   student_id uuid primary key references public.profiles(id) on delete cascade,
   answers jsonb not null, updated_at timestamptz default now()
 );
-create table public.student_feedback (
+
+create table if not exists public.student_feedback (
   id uuid primary key default gen_random_uuid(),
   student_id uuid not null references public.profiles(id) on delete cascade,
   teacher_id uuid not null references public.profiles(id) on delete cascade,
@@ -54,6 +63,7 @@ begin
     full_name = case when excluded.full_name <> '' then excluded.full_name else profiles.full_name end;
   return new;
 end $$;
+
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
@@ -183,45 +193,64 @@ alter table public.unit_progress enable row level security;
 alter table public.reflections enable row level security;
 alter table public.student_feedback enable row level security;
 
--- profiles
+-- profiles policies
+drop policy if exists p_sel on public.profiles;
 create policy p_sel on public.profiles for select to authenticated
   using (id = auth.uid() or public.teaches_student(id) or public.is_admin());
+
+drop policy if exists p_upd on public.profiles;
 create policy p_upd on public.profiles for update to authenticated
   using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists p_del on public.profiles;
 create policy p_del on public.profiles for delete to authenticated
   using (public.is_admin());
 
--- classes
+-- classes policies
+drop policy if exists c_sel on public.classes;
 create policy c_sel on public.classes for select to authenticated
   using (teacher_id = auth.uid() or public.in_class(id) or public.is_admin());
+
+drop policy if exists c_ins on public.classes;
 create policy c_ins on public.classes for insert to authenticated
   with check ((teacher_id = auth.uid() and public.is_teacher()) or public.is_admin());
+
+drop policy if exists c_del on public.classes;
 create policy c_del on public.classes for delete to authenticated
   using (teacher_id = auth.uid() or public.is_admin());
 
--- class_members
+-- class_members policies
+drop policy if exists m_sel on public.class_members;
 create policy m_sel on public.class_members for select to authenticated
   using (student_id = auth.uid() or public.owns_class(class_id) or public.is_admin());
 
--- jawaban siswa
+-- jawaban siswa policies
 do $$ declare t text; begin
   foreach t in array array['questionnaire_responses','unit_progress','reflections'] loop
+    execute format('drop policy if exists %I on public.%I', t||'_sel', t);
+    execute format('drop policy if exists %I on public.%I', t||'_ins', t);
+    execute format('drop policy if exists %I on public.%I', t||'_upd', t);
     execute format('create policy %I on public.%I for select to authenticated using (student_id = auth.uid() or public.teaches_student(student_id) or public.is_admin())', t||'_sel', t);
     execute format('create policy %I on public.%I for insert to authenticated with check (student_id = auth.uid())', t||'_ins', t);
     execute format('create policy %I on public.%I for update to authenticated using (student_id = auth.uid()) with check (student_id = auth.uid())', t||'_upd', t);
   end loop;
 end $$;
 
--- feedback guru ke siswa
+-- feedback guru ke siswa policies
+drop policy if exists fb_sel on public.student_feedback;
 create policy fb_sel on public.student_feedback for select to authenticated
   using (student_id = auth.uid() or teacher_id = auth.uid() or public.teaches_student(student_id) or public.is_admin());
+
+drop policy if exists fb_ins on public.student_feedback;
 create policy fb_ins on public.student_feedback for insert to authenticated
   with check ((teacher_id = auth.uid() and public.teaches_student(student_id)) or public.is_admin());
+
+drop policy if exists fb_del on public.student_feedback;
 create policy fb_del on public.student_feedback for delete to authenticated
   using (teacher_id = auth.uid() or public.is_admin());
 
--- Buat otomatis akun awal Administrator Fahri Arifin
--- Email: fahri.arifin@kompak.online | Sandi awal: Fahri-123 (bisa langsung login / ganti nanti)
+-- Buat / perbarui otomatis akun awal Administrator Fahri Arifin
+-- Email: fahri.arifin@kompak.online | Sandi awal: Fahri-123
 do $$
 declare
   admin_uid uuid := 'a0000000-0000-0000-0000-000000000001'::uuid;

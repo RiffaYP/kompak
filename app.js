@@ -224,7 +224,7 @@ function renderLoadError(msg, retryFn) {
 const guideHtml = () => `<div class="grid"><div class="card"><h3 style="margin-top:0">Tujuan penggunaan</h3><p>Melalui media KOMPAK, kamu diharapkan dapat:</p><ol>${INTRO.goals.map(g => `<li>${g}</li>`).join('')}</ol></div>
 <div class="card"><h3 style="margin-top:0">Petunjuk penggunaan</h3><p>Agar lebih mudah menggunakan KOMPAK, ikuti langkah berikut:</p><ol>${INTRO.steps.map(g => `<li>${g}</li>`).join('')}</ol></div></div>`;
 
-const footerHtml = (showAdmin = true) => `<footer class="ftr"><p class="ftr-credit">Designed &amp; Conceptualized by <b>Fahri Arifin</b></p><p class="ftr-credit">Developed in Collaboration with <b>Pengembang IT</b></p><p class="ftr-copy">© 2026 KOMPAK. All Rights Reserved.</p>${showAdmin ? '<p class="ftr-admin"><a href="#masuk/admin">Masuk Administrator</a></p>' : ''}</footer>`;
+const footerHtml = (showAdmin = true) => `<footer class="ftr"><p class="ftr-credit">Designed &amp; Conceptualized by <b>Fahri Arifin</b></p><p class="ftr-credit">Developed in Collaboration with <b>IT Developers</b></p><p class="ftr-copy">© 2026 KOMPAK. All Rights Reserved.</p>${showAdmin ? '<p class="ftr-admin"><a href="#masuk/admin">Masuk Administrator</a></p>' : ''}</footer>`;
 
 function homeView() {
   setTitle();

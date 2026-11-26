@@ -224,7 +224,7 @@ function renderLoadError(msg, retryFn) {
 const guideHtml = () => `<div class="grid"><div class="card"><h3 style="margin-top:0">Tujuan penggunaan</h3><p>Melalui media KOMPAK, kamu diharapkan dapat:</p><ol>${INTRO.goals.map(g => `<li>${g}</li>`).join('')}</ol></div>
 <div class="card"><h3 style="margin-top:0">Petunjuk penggunaan</h3><p>Agar lebih mudah menggunakan KOMPAK, ikuti langkah berikut:</p><ol>${INTRO.steps.map(g => `<li>${g}</li>`).join('')}</ol></div></div>`;
 
-const footerHtml = (showAdmin = true) => `<footer class="ftr"><p class="ftr-credit">Designed &amp; Conceptualized by <b>Fahri Arifin</b></p><p class="ftr-credit">Developed in Collaboration with <b>IT Developers</b></p><p class="ftr-copy">© 2026 KOMPAK. All Rights Reserved.</p>${showAdmin ? '<p class="ftr-admin"><a href="#masuk/admin">Masuk Administrator</a></p>' : ''}</footer>`;
+const footerHtml = (showAdmin = true) => `<footer class="ftr"><p class="ftr-credit">Designed &amp; Conceptualized by <b>Fahri Arifin</b></p><p class="ftr-credit">Developed in Collaboration with <b>Riffa Yudika &amp; Rifki Yudika</b></p><p class="ftr-copy">© 2026 KOMPAK. All Rights Reserved.</p>${showAdmin ? '<p class="ftr-admin"><a href="#masuk/admin">Masuk Administrator</a></p>' : ''}</footer>`;
 
 function homeView() {
   setTitle();
@@ -256,7 +256,7 @@ function authView(role, reg) {
     ? '<p style="margin-top:16px;text-align:center"><a href="#masuk/siswa">Masuk sebagai Siswa</a></p>'
     : reg
     ? '<p style="margin-top:16px;text-align:center">Sudah punya akun? <a href="#masuk/siswa">Masuk</a></p>'
-    : '<p style="margin:16px 0 6px;text-align:center">Belum punya akun? <a href="#daftar/siswa">Daftar</a></p><p style="margin:0;text-align:center"><a href="#masuk/guru">Masuk sebagai Guru BK</a></p>';
+    : '<p style="margin:16px 0 6px;text-align:center">Belum punya akun? <a href="#daftar/siswa">Daftar</a></p><p style="margin:0;text-align:center"><a href="#masuk/guru">Masuk sebagai Guru BK</a></p><p class="mu" style="font-size:.84rem;margin:12px 0 0;text-align:center">Lupa kata sandi? Hubungi Guru BK yang mengelola kelasmu.</p>';
 
   app.innerHTML = `<main class="wrap"><div class="card auth"><a href="#beranda" class="logo"><img src="logo-icon.png" alt="" width="40" height="40"><span>KOMPAK</span></a>
 <h2 style="margin-top:12px">${title}</h2>
@@ -492,6 +492,7 @@ function profilHtml() {
 
   return `${lockBanner}
 <div class="card"><h2>Halo, ${esc(S.profile.full_name || 'Siswa')}!</h2><p class="mu">${esc(uname(S.profile.email))} · Siswa</p>
+<p class="mu" style="font-size:.85rem;margin:-4px 0 12px">Jika lupa atau ingin mengganti kata sandi, silakan hubungi Guru BK yang mengelola kelasmu.</p>
 <h3>Progres pembelajaran: ${pct}%</h3><div class="bar"><i style="width:${pct}%"></i></div><p class="mu">${n} dari ${TOTAL} langkah selesai.</p>
 <ul class="prog-list">${progItems}</ul></div>
 <div class="card"><h3 style="margin-top:0">Kelas</h3>${D.cls ? `<p>Kamu tergabung di kelas <b>${esc(D.cls.name)}</b>.</p>` : '<p>Kamu belum bergabung ke kelas. Masukkan kode kelas dari Guru BK untuk membuka materi.</p>'}
@@ -765,10 +766,12 @@ function renderTeacher(scrollDetail = false) {
   setTitle('Dashboard Guru BK');
   const c = T.classes.find(x => x.id === T.sel);
   app.innerHTML = topbar('<span class="role-lbl">Guru BK</span>') + `<main class="wrap grid2"><aside><div class="card"><h3 style="margin-top:0">Buat kelas baru</h3><form id="nc"><div class="fld"><label for="cn" class="sr">Nama kelas</label><input id="cn" placeholder="Nama kelas, mis. XI IPA 1" required></div><button type="submit" class="btn" id="nc-btn" style="width:100%">Buat kode kelas</button></form></div>
-<div class="card"><h3 style="margin-top:0">Kelas saya</h3>${T.classes.map(k => `<button type="button" class="cls ${k.id === T.sel ? 'on' : ''}" data-c="${k.id}"><b>${esc(k.name)}</b><span class="code-inline">${esc(k.code)}</span></button>`).join('') || '<p class="mu">Belum ada kelas.</p>'}</div></aside>
+<div class="card"><h3 style="margin-top:0">Kelas saya</h3>${T.classes.map(k => `<button type="button" class="cls ${k.id === T.sel ? 'on' : ''}" data-c="${k.id}"><b>${esc(k.name)}</b><span class="code-inline">${esc(k.code)}</span></button>`).join('') || '<p class="mu">Belum ada kelas.</p>'}</div>
+<div class="card"><h3 style="margin-top:0">Reset kata sandi siswa</h3><p class="mu" style="font-size:.88rem;margin-top:0">Hanya untuk siswa di kelas bimbingan Anda.</p><form id="rf-guru" autocomplete="off"><div class="fld"><label for="rg_nis">NIS siswa</label><input id="rg_nis" name="rg_nis" required inputmode="numeric" pattern="[0-9]{3,20}" minlength="3" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="Masukkan NIS siswa"></div>${pwField('rg_pw', 'Kata sandi baru', 'new-password', 'Minimal 6 karakter')}<button type="submit" class="btn" id="rg_btn" style="width:100%">Simpan kata sandi baru</button></form></div></aside>
 <section>${c ? classPanel(c) : '<div class="card"><p>Buat kelas pertamamu untuk mendapatkan kode kelas.</p></div>'}</section></main>`;
 
   bindTopbar(() => { T.open = null; renderTeacher(false); window.scrollTo(0, 0); });
+  bindPwToggles(app);
 
   app.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => {
     T.sel = b.dataset.c;
@@ -898,6 +901,55 @@ function renderTeacher(scrollDetail = false) {
       }
     };
   });
+
+  bindResetPasswordForm('rf-guru', 'rg_nis', 'rg_pw', 'rg_btn', false);
+}
+
+function bindResetPasswordForm(formId, inputId, pwId, btnId, allowEmail) {
+  const form = document.getElementById(formId);
+  if (!form) return;
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const idEl = document.getElementById(inputId);
+    const pwEl = document.getElementById(pwId);
+    const btn = document.getElementById(btnId);
+    const raw = idEl.value.trim();
+    const identifier = allowEmail ? raw : raw.replace(/\s+/g, '');
+    const password = pwEl.value;
+    const isDigits = /^[0-9]+$/.test(identifier);
+    if ((!allowEmail || isDigits) && !/^[0-9]{3,20}$/.test(identifier)) {
+      idEl.focus();
+      return toast('NIS siswa harus berupa angka saja (3-20 digit).', true);
+    }
+    if (allowEmail && !isDigits && !identifier.includes('@')) {
+      idEl.focus();
+      return toast('Masukkan NIS siswa (angka) atau email Guru BK yang valid.', true);
+    }
+    if (password.length < 6) {
+      pwEl.focus();
+      return toast('Kata sandi baru minimal 6 karakter.', true);
+    }
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan...';
+    try {
+      const { data, error } = await sb.rpc('reset_user_password', { p_identifier: identifier, p_new_password: password });
+      if (error) throw error;
+      toast(`Kata sandi untuk ${data || identifier} berhasil diperbarui.`);
+      form.reset();
+      pwEl.type = 'password';
+      const toggle = form.querySelector('[data-pw]');
+      if (toggle) {
+        toggle.innerHTML = EYE_OPEN;
+        toggle.setAttribute('aria-label', 'Tampilkan kata sandi');
+        toggle.setAttribute('aria-pressed', 'false');
+      }
+    } catch (err) {
+      toast(err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Simpan kata sandi baru';
+    }
+  };
 }
 
 // ---------- Dashboard Administrator ----------
@@ -942,6 +994,17 @@ function renderAdmin() {
     <div class="fld"><label for="g_em">Email Guru BK</label><input id="g_em" name="g_em" type="email" required autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Contoh: siti.rahma@sekolah.sch.id"></div>
     ${pwField('g_pw', 'Kata sandi akun', 'new-password', 'Minimal 6 karakter')}
     <button type="submit" class="btn" id="g_btn">Buat akun Guru BK</button>
+  </form>
+</div>
+
+<div class="card">
+  <span class="tag">Pengelolaan kata sandi</span>
+  <h2 style="margin-top:4px">Reset kata sandi Siswa &amp; Guru BK</h2>
+  <p class="mu">Masukkan NIS untuk akun Siswa atau email untuk akun Guru BK, lalu isi kata sandi baru.</p>
+  <form id="rf-admin" autocomplete="off" style="max-width:540px">
+    <div class="fld"><label for="ra_id">NIS siswa atau email Guru BK</label><input id="ra_id" name="ra_id" required autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Contoh: 12345 atau siti.rahma@sekolah.sch.id"></div>
+    ${pwField('ra_pw', 'Kata sandi baru', 'new-password', 'Minimal 6 karakter')}
+    <button type="submit" class="btn" id="ra_btn">Simpan kata sandi baru</button>
   </form>
 </div>
 
@@ -1074,6 +1137,8 @@ ${footerHtml(false)}`;
       }
     };
   });
+
+  bindResetPasswordForm('rf-admin', 'ra_id', 'ra_pw', 'ra_btn', true);
 }
 
 init();

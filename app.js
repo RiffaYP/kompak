@@ -6,6 +6,9 @@ const S = { user: null, profile: null, tab: 'profil' };   // sesi
 let D = { q: null, units: {}, r: null, cls: null, feedbacks: [] }; // data siswa
 let T = { classes: [], sel: null, rows: [], open: null, feedbacks: {} }; // data guru
 let A = { teachers: [], students: [], classes: [] };      // data admin
+let isSigningOut = false;
+let isAuthTransition = false;
+let formDirty = false;
 const TOTAL = 7; // kuesioner + 5 unit + refleksi
 const STUDENT_DOMAIN = 'kompak.online';
 const uname = e => String(e || '').replace('@' + STUDENT_DOMAIN, '').replace(/^siswa_/, '');
@@ -18,6 +21,7 @@ const fmtDate = d => {
 
 function resetState() {
   S.tab = 'profil';
+  formDirty = false;
   D = { q: null, units: {}, r: null, cls: null, feedbacks: [] };
   T = { classes: [], sel: null, rows: [], open: null, feedbacks: {} };
   A = { teachers: [], students: [], classes: [] };
@@ -64,33 +68,42 @@ function calcReflectionFeedback(rAns, qAns) {
   const total = rVals.reduce((a, b) => a + b, 0);
 
   let delta = 0;
+  let hasQ = false;
   if (qAns) {
     const qVals = ks.map(k => +qAns[k]).filter(Boolean);
     if (qVals.length === ks.length) {
+      hasQ = true;
       delta = total - qVals.reduce((a, b) => a + b, 0);
     }
   }
 
   let title = '', feedback = '', color = '#1556c0';
   if (delta > 2) {
-    title = 'Perkembangan Sangat Positif!';
+    title = 'Perkembangan sangat positif!';
     feedback = `Skor pemahamanmu naik ${delta} poin dari awal pembelajaran. Kamu menunjukkan peningkatan pemahaman diri dan wawasan karier yang signifikan setelah mempelajari lima unit KOMPAK. Lanjutkan rencanamu!`;
     color = '#16a34a';
   } else if (total >= 17) {
-    title = 'Kesiapan Diri Sangat Baik!';
+    title = 'Kesiapan diri sangat baik!';
     feedback = 'Kamu telah menyelesaikan bimbingan dengan pemahaman yang matang mengenai minat, bakat, serta langkah masa depan. Diskusikan rencana pilihan kariermu bersama Guru BK dan orang tua.';
     color = '#16a34a';
   } else if (total >= 13) {
-    title = 'Refleksi Diri Berkembang';
+    title = 'Refleksi diri berkembang';
     feedback = 'Kamu sudah memiliki fondasi yang baik untuk menentukan pilihan studi dan pekerjaan. Terus asah keterampilan dan jalankan langkah-langkah yang telah kamu rencanakan.';
     color = '#2563eb';
   } else {
-    title = 'Perlu Pendampingan Lanjutan';
+    title = 'Perlu pendampingan lanjutan';
     feedback = 'Mengenal diri adalah proses bertahap. Jangan ragu meminta bantuan dan saran lanjutan dari Guru BK agar kamu semakin mantap menentukan langkah.';
     color = '#d97706';
   }
 
-  return { total, max: 20, pct: Math.round((total / 20) * 100), title, feedback, delta, color };
+  return { total, max: 20, pct: Math.round((total / 20) * 100), title, feedback, delta, hasQ, color };
+}
+
+function fmtDelta(delta, hasQ) {
+  if (!hasQ) return '';
+  if (delta > 0) return `Naik +${delta} poin`;
+  if (delta < 0) return `Turun ${Math.abs(delta)} poin`;
+  return 'Tetap dari kuesioner awal';
 }
 
 function toast(m, err) {
@@ -105,8 +118,10 @@ const errMsg = (e, role) => /Invalid login/i.test(e.message)
 
 const EYE_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2.5 2.5 0 0 0 2.8 2.8"/><path d="M9.4 5.5A10.7 10.7 0 0 1 12 5.5c6.5 0 10 6.5 10 6.5a18 18 0 0 1-3.4 4.3"/><path d="M6.4 7.7C3.6 9.7 2 12 2 12s3.5 6.5 10 6.5a10.4 10.4 0 0 0 4.3-.9"/></svg>';
+const LOCK_ICO = '<svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const CHECK_ICO = '<svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
 
-const pwField = (id, label, auto, placeholder = '') => `<div class="fld"><label for="${id}">${label}</label><div class="pw-wrap"><input id="${id}" type="password" required minlength="6" autocomplete="${auto}"${placeholder ? ` placeholder="${esc(placeholder)}"` : ''}><button type="button" class="pw-toggle" data-pw="${id}" aria-label="Tampilkan kata sandi" aria-pressed="false">${EYE_OPEN}</button></div></div>`;
+const pwField = (id, label, auto, placeholder = '') => `<div class="fld"><label for="${id}">${label}</label><div class="pw-wrap"><input id="${id}" name="${id}" type="password" required minlength="6" autocomplete="${auto}"${placeholder ? ` placeholder="${esc(placeholder)}"` : ''}><button type="button" class="pw-toggle" data-pw="${id}" aria-label="Tampilkan kata sandi" aria-pressed="false">${EYE_OPEN}</button></div></div>`;
 
 function bindPwToggles(root = app) {
   root.querySelectorAll('[data-pw]').forEach(btn => {
@@ -140,12 +155,13 @@ async function init() {
   if (session) {
     const prof = await loadProfile(session.user);
     if (!prof) {
-      await sb.auth.signOut();
+      isAuthTransition = true;
+      try { await sb.auth.signOut(); } finally { isAuthTransition = false; }
       S.user = S.profile = null;
     }
   }
   sb.auth.onAuthStateChange(ev => {
-    if (ev === 'SIGNED_OUT') {
+    if (ev === 'SIGNED_OUT' && !isSigningOut && !isAuthTransition) {
       S.user = S.profile = null;
       resetState();
       route();
@@ -171,11 +187,17 @@ function route() {
 }
 
 async function logout() {
-  await sb.auth.signOut();
-  S.user = S.profile = null;
-  resetState();
-  location.hash = 'beranda';
-  route();
+  if (formDirty && !confirm('Perubahan pada formulir belum disimpan. Tetap keluar?')) return;
+  isSigningOut = true;
+  try {
+    await sb.auth.signOut();
+  } finally {
+    S.user = S.profile = null;
+    resetState();
+    isSigningOut = false;
+  }
+  if (location.hash !== '#beranda') location.hash = 'beranda';
+  else route();
 }
 
 const topbar = (roleText = '') => `<div class="top"><div><a class="logo" href="#beranda" id="brand-link"><img src="logo-icon.png" alt="" width="32" height="32"><span>KOMPAK</span></a><span class="who"><span class="who-name">${esc(S.profile.full_name || S.profile.email)}</span>${roleText ? `<span class="who-role"> · ${roleText}</span>` : ''}<button type="button" class="btn sm alt" id="lo">Keluar</button></span></div></div>`;
@@ -199,8 +221,8 @@ function renderLoadError(msg, retryFn) {
 }
 
 // ---------- Beranda ----------
-const guideHtml = () => `<div class="grid"><div class="card"><h3 style="margin-top:0">Tujuan Penggunaan</h3><p>Melalui media KOMPAK, kamu diharapkan dapat:</p><ol>${INTRO.goals.map(g => `<li>${g}</li>`).join('')}</ol></div>
-<div class="card"><h3 style="margin-top:0">Petunjuk Penggunaan</h3><p>Agar lebih mudah menggunakan KOMPAK, ikuti langkah berikut:</p><ol>${INTRO.steps.map(g => `<li>${g}</li>`).join('')}</ol></div></div>`;
+const guideHtml = () => `<div class="grid"><div class="card"><h3 style="margin-top:0">Tujuan penggunaan</h3><p>Melalui media KOMPAK, kamu diharapkan dapat:</p><ol>${INTRO.goals.map(g => `<li>${g}</li>`).join('')}</ol></div>
+<div class="card"><h3 style="margin-top:0">Petunjuk penggunaan</h3><p>Agar lebih mudah menggunakan KOMPAK, ikuti langkah berikut:</p><ol>${INTRO.steps.map(g => `<li>${g}</li>`).join('')}</ol></div></div>`;
 
 function homeView() {
   setTitle();
@@ -208,43 +230,59 @@ function homeView() {
 <p class="slogan">"${INTRO.slogan || INTRO.tagline}"</p><p>${INTRO.welcome}</p><p><b>${INTRO.start}</b></p>
 <div class="chips">${INTRO.chips.map(c => `<span>${c}</span>`).join('')}</div>
 <div class="cta"><a class="btn" href="#masuk/siswa">Masuk sebagai Siswa</a><a class="btn alt" href="#masuk/guru">Masuk sebagai Guru BK</a></div>${ART.hero}</header>
-<main class="wrap"><h2>Tujuan dan Petunjuk Penggunaan</h2>${guideHtml()}
-<h2 style="margin-top:28px">Lima Unit Pembelajaran</h2><p>Setiap unit saling berkaitan. Pelajari semuanya agar kamu semakin memahami arah masa depanmu.</p>
+<main class="wrap"><h2>Tujuan dan petunjuk penggunaan</h2>${guideHtml()}
+<h2 style="margin-top:28px">Lima unit pembelajaran</h2><p>Setiap unit saling berkaitan. Pelajari semuanya agar kamu semakin memahami arah masa depanmu.</p>
 <div class="card unit-list-card"><ol class="unit-list">${UNITS.map(u => `<li class="unit-row"><span class="unit-ico" aria-hidden="true">${ART.units[u.n - 1]}</span><div class="unit-body"><span class="unit-kicker">Unit ${u.n}</span><h3>${u.t}</h3><p class="mu">${u.d}</p></div></li>`).join('')}</ol></div></main>
-<footer class="ftr"><p>© KOMPAK · <a href="#masuk/admin">Login Administrator</a></p></footer>`;
+<footer class="ftr"><p>© KOMPAK · <a href="#masuk/admin">Masuk Administrator</a></p></footer>`;
 }
 
 // ---------- Login / Daftar ----------
 function authView(role, reg) {
   const guru = role === 'guru', admin = role === 'admin';
-  const title = admin ? 'Masuk Administrator' : guru ? 'Masuk Guru BK' : reg ? 'Buat Akun Siswa' : 'Masuk Siswa';
+  const title = admin ? 'Masuk Administrator' : guru ? 'Masuk Guru BK' : reg ? 'Buat akun Siswa' : 'Masuk Siswa';
   setTitle(title);
+  const emId = 'em_' + role, pwId = 'pw_' + role, nmId = 'nm_' + role;
   const subtitle = admin
     ? '<p class="mu">Panel kelola website &amp; akun Guru BK.</p>'
     : guru
-    ? '<p class="mu">Akun Guru BK dibuat oleh Administrator. Belum punya akun? Silakan hubungi administrator.</p>'
+    ? '<p class="mu">Akun Guru BK dibuat oleh Administrator. Belum punya akun? Silakan hubungi Administrator.</p>'
     : '';
+
+  const authLinks = admin
+    ? '<p style="margin-top:16px;text-align:center"><a href="#beranda">‹ Beranda</a> · <a href="#masuk/siswa">Masuk sebagai Siswa</a> · <a href="#masuk/guru">Masuk sebagai Guru BK</a></p>'
+    : guru
+    ? '<p style="margin-top:16px;text-align:center"><a href="#masuk/siswa">Masuk sebagai Siswa</a></p>'
+    : reg
+    ? '<p style="margin-top:16px;text-align:center">Sudah punya akun? <a href="#masuk/siswa">Masuk</a></p>'
+    : '<p style="margin:16px 0 6px;text-align:center">Belum punya akun? <a href="#daftar/siswa">Daftar</a></p><p style="margin:0;text-align:center"><a href="#masuk/guru">Masuk sebagai Guru BK</a></p>';
 
   app.innerHTML = `<main class="wrap"><div class="card auth"><a href="#beranda" class="logo"><img src="logo-icon.png" alt="" width="40" height="40"><span>KOMPAK</span></a>
 <h2 style="margin-top:12px">${title}</h2>
 ${subtitle}
-<form id="af">${reg ? '<div class="fld"><label for="nm">Nama lengkap</label><input id="nm" required autocomplete="name"></div>' : ''}
-${(admin || guru) ? `<div class="fld"><label for="em">${admin ? 'Email Administrator' : 'Email'}</label><input id="em" type="email" required autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Masukkan alamat email"></div>` : '<div class="fld"><label for="em">NIS</label><input id="em" required inputmode="numeric" pattern="[0-9]{3,20}" minlength="3" maxlength="20" autocomplete="username" autocorrect="off" autocapitalize="none" placeholder="Masukkan NIS (angka saja)"></div>'}
-${pwField('pw', 'Kata sandi', reg ? 'new-password' : 'current-password')}
+<form id="af">${reg ? `<div class="fld"><label for="${nmId}">Nama lengkap</label><input id="${nmId}" name="full_name" required autocomplete="section-${role} name"></div>` : ''}
+${(admin || guru) ? `<div class="fld"><label for="${emId}">${admin ? 'Email Administrator' : 'Email'}</label><input id="${emId}" name="email" type="email" required autocomplete="section-${role} email" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Masukkan alamat email"></div>` : `<div class="fld"><label for="${emId}">NIS</label><input id="${emId}" name="nis" required inputmode="numeric" pattern="[0-9]{3,20}" minlength="3" maxlength="20" autocomplete="section-${role} username" autocorrect="off" autocapitalize="none" placeholder="Masukkan NIS (angka saja)"></div>`}
+${pwField(pwId, 'Kata sandi', `section-${role} ${reg ? 'new-password' : 'current-password'}`)}
 <button type="submit" class="btn" style="width:100%">${reg ? 'Daftar' : 'Masuk'}</button></form>
-<p style="margin-top:16px;text-align:center">${admin ? '<a href="#beranda">‹ Beranda</a> · <a href="#masuk/guru">Guru BK</a> · <a href="#masuk/siswa">Siswa</a>' : guru ? '<a href="#masuk/siswa">Masuk sebagai Siswa</a>' : reg ? 'Sudah punya akun? <a href="#masuk/siswa">Masuk</a>' : 'Belum punya akun? <a href="#daftar/siswa">Daftar</a> · <a href="#masuk/guru">Guru BK</a>'}</p></div></main>
-<footer class="ftr"><p>© KOMPAK · <a href="#masuk/admin">Login Administrator</a></p></footer>`;
+${authLinks}</div></main>
+<footer class="ftr"><p>© KOMPAK · <a href="#masuk/admin">Masuk Administrator</a></p></footer>`;
 
   bindPwToggles(app);
 
   document.getElementById('af').onsubmit = async e => {
     e.preventDefault();
-    const emEl = document.getElementById('em');
-    const pwEl = document.getElementById('pw');
-    const nmEl = document.getElementById('nm');
+    const emEl = document.getElementById(emId);
+    const pwEl = document.getElementById(pwId);
+    const nmEl = document.getElementById(nmId);
     let email = emEl.value.trim();
     const password = pwEl.value, btn = e.target.querySelector('button[type="submit"]');
     const origText = btn.textContent;
+    if (reg) {
+      const fullName = nmEl ? nmEl.value.trim() : '';
+      if (!fullName) {
+        nmEl.focus();
+        return toast('Nama lengkap wajib diisi.', true);
+      }
+    }
     if (role === 'siswa') {
       const u = email.replace(/\s+/g, '');
       if (!/^[0-9]{3,20}$/.test(u)) {
@@ -260,17 +298,26 @@ ${pwField('pw', 'Kata sandi', reg ? 'new-password' : 'current-password')}
       if (reg) {
         res = await sb.auth.signUp({ email, password, options: { data: { full_name: nmEl.value.trim() } } });
         if (res.error) throw res.error;
-        if (!res.data.session) { toast('Akun dibuat. Cek email untuk konfirmasi, lalu masuk.'); location.hash = 'masuk/siswa'; return; }
+        if (!res.data.session) {
+          toast('Akun dibuat, namun verifikasi email masih aktif di server. Hubungi Administrator.', true);
+          location.hash = 'masuk/siswa';
+          return;
+        }
       } else {
         res = await sb.auth.signInWithPassword({ email, password });
         if (res.error) throw res.error;
       }
       await loadProfile(res.data.user);
       if (!S.profile || S.profile.role !== role) {
-        await sb.auth.signOut(); S.user = S.profile = null;
-        throw new Error(role === 'admin' ? 'Akun ini bukan akun Administrator.' : role === 'guru' ? 'Akun ini bukan akun Guru BK.' : 'Akun ini bukan akun siswa.');
+        isAuthTransition = true;
+        try { await sb.auth.signOut(); } finally {
+          S.user = S.profile = null;
+          isAuthTransition = false;
+        }
+        throw new Error(role === 'admin' ? 'Akun ini bukan akun Administrator.' : role === 'guru' ? 'Akun ini bukan akun Guru BK.' : 'Akun ini bukan akun Siswa.');
       }
-      location.hash = ''; route();
+      if (location.hash) location.hash = '';
+      else route();
     } catch (err) {
       toast(errMsg(err, role), true);
       btn.disabled = false;
@@ -304,7 +351,10 @@ function clearFieldErr(fld) {
 
 function bindForm(fs, onSave) {
   const form = document.getElementById('sf');
-  const clearHandler = e => clearFieldErr(e.target.closest('.fld'));
+  const clearHandler = e => {
+    formDirty = true;
+    clearFieldErr(e.target.closest('.fld'));
+  };
   form.addEventListener('input', clearHandler);
   form.addEventListener('change', clearHandler);
 
@@ -343,9 +393,11 @@ function bindForm(fs, onSave) {
     btn.textContent = 'Menyimpan...';
     try {
       await onSave(a);
+      formDirty = false;
       toast('Tersimpan. Terima kasih!');
       await loadD();
       renderStudent();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       toast(err.message, true);
       btn.disabled = false;
@@ -360,6 +412,14 @@ const answersHtml = (fs, a) => a ? fs.map(f => `<div class="ans"><b>${esc(f.l)}<
 // ---------- Dashboard Siswa ----------
 const TABS = [['profil', 'Profil'], ['kuesioner', 'Kuesioner'], ...UNITS.map(u => ['u' + u.n, 'Unit ' + u.n]), ['refleksi', 'Refleksi']];
 const isDone = k => k === 'kuesioner' ? !!D.q : k === 'refleksi' ? !!D.r : k[0] === 'u' ? !!D.units[k.slice(1)] : false;
+
+function confirmLeaveStudent(targetTab) {
+  if (targetTab !== S.tab && formDirty) {
+    if (!confirm('Perubahan pada formulir belum disimpan. Tetap pindah halaman?')) return false;
+    formDirty = false;
+  }
+  return true;
+}
 
 async function loadD() {
   const id = S.user.id;
@@ -397,6 +457,7 @@ function profilHtml() {
   const n = TABS.filter(([k]) => k !== 'profil' && isDone(k)).length, pct = Math.round(n / TOTAL * 100);
   const qScore = calcKuesionerScore(D.q?.answers);
   const rFb = calcReflectionFeedback(D.r?.answers, D.q?.answers);
+  const dTxt = rFb ? fmtDelta(rFb.delta, rFb.hasQ) : '';
 
   const fbList = (D.feedbacks || []).map(f =>
     `<div class="fb-item"><div class="fb-head"><b>${esc(f.teacher_name || 'Guru BK')}</b><span class="mu" style="font-size:.8rem">${fmtDate(f.created_at)}</span></div><p class="fb-body">${esc(f.message)}</p></div>`
@@ -415,8 +476,8 @@ function profilHtml() {
 </div>` : '';
 
   const rBox = rFb ? `<div class="score-card" style="--ac:${rFb.color}">
-<span class="kicker">Feedback otomatis refleksi</span>
-<h3 style="margin:0 0 4px">${rFb.title} (${rFb.total}/20${rFb.delta ? `, ${rFb.delta > 0 ? '+' : ''}${rFb.delta} poin` : ''})</h3>
+<span class="kicker">Ringkasan otomatis refleksi</span>
+<h3 style="margin:0 0 4px">${rFb.title} (${rFb.total}/20${dTxt ? ', ' + dTxt : ''})</h3>
 <p style="margin:0 0 8px">${rFb.feedback}</p>
 <div class="bar"><i style="width:${rFb.pct}%;background:${rFb.color}"></i></div>
 </div>` : '';
@@ -429,17 +490,18 @@ function profilHtml() {
 
   return `${lockBanner}
 <div class="card"><h2>Halo, ${esc(S.profile.full_name || 'Siswa')}!</h2><p class="mu">${esc(uname(S.profile.email))} · Siswa</p>
-<h3>Progres Pembelajaran: ${pct}%</h3><div class="bar"><i style="width:${pct}%"></i></div><p class="mu">${n} dari ${TOTAL} langkah selesai.</p>
+<h3>Progres pembelajaran: ${pct}%</h3><div class="bar"><i style="width:${pct}%"></i></div><p class="mu">${n} dari ${TOTAL} langkah selesai.</p>
 <ul class="prog-list">${progItems}</ul></div>
 <div class="card"><h3 style="margin-top:0">Kelas</h3>${D.cls ? `<p>Kamu tergabung di kelas <b>${esc(D.cls.name)}</b>.</p>` : '<p>Kamu belum bergabung ke kelas. Masukkan kode kelas dari Guru BK untuk membuka materi.</p>'}
 <form id="jf" class="join-form"><label for="jc" class="sr">Kode kelas</label><input id="jc" placeholder="Kode kelas" maxlength="10" required autocorrect="off" autocapitalize="characters"><button type="submit" class="btn" id="jb">${D.cls ? 'Pindah' : 'Gabung'}</button></form></div>
 ${qBox}
 ${rBox}
-<div class="card"><h3 style="margin-top:0">Catatan &amp; Feedback dari Guru BK</h3>${fbList || '<p class="mu">Belum ada catatan bimbingan dari Guru BK.</p>'}</div>
-<div class="warn">${INTRO.disclaimer}</div><h2>Tujuan dan Petunjuk Penggunaan</h2>${guideHtml()}`;
+<div class="card"><h3 style="margin-top:0">Catatan bimbingan dari Guru BK</h3>${fbList || '<p class="mu">Belum ada catatan bimbingan dari Guru BK.</p>'}</div>
+<div class="warn">${INTRO.disclaimer}</div><h2>Tujuan dan petunjuk penggunaan</h2>${guideHtml()}`;
 }
 
 function renderStudent() {
+  formDirty = false;
   const locked = !D.cls;
   if (locked && S.tab !== 'profil') {
     S.tab = 'profil';
@@ -451,6 +513,7 @@ function renderStudent() {
   let body;
   const qScore = calcKuesionerScore(D.q?.answers);
   const rFb = calcReflectionFeedback(D.r?.answers, D.q?.answers);
+  const dTxt = rFb ? fmtDelta(rFb.delta, rFb.hasQ) : '';
 
   if (t === 'profil') body = profilHtml();
   else if (t === 'kuesioner') {
@@ -464,12 +527,12 @@ function renderStudent() {
   }
   else if (t === 'refleksi') {
     const fbHtml = rFb ? `<div class="score-card" style="--ac:${rFb.color}">
-<span class="kicker">Feedback otomatis sistem</span>
+<span class="kicker">Ringkasan otomatis refleksi</span>
 <h3 style="margin:0 0 4px">${rFb.title}</h3>
 <p style="margin:0 0 10px">${rFb.feedback}</p>
 <div class="bar"><i style="width:${rFb.pct}%;background:${rFb.color}"></i></div>
-<p class="mu" style="font-size:.85rem;margin:6px 0 0">Skor Evaluasi Diri: <b>${rFb.total}/20 (${rFb.pct}%)</b>${rFb.delta ? ` · Peningkatan dari kuesioner awal: <b>${rFb.delta > 0 ? '+' : ''}${rFb.delta} poin</b>` : ''}</p></div>` : '';
-    body = `<div class="card"><span class="tag">Refleksi dan Evaluasi</span><h2>${REFLECTION.head}</h2>${REFLECTION.html}${fbHtml}<form id="sf" novalidate>${formHtml(REFLECTION.fields, D.r?.answers)}<button type="submit" class="btn">${D.r ? 'Perbarui jawaban' : 'Kirim refleksi'}</button></form></div>${D.r ? `<div class="card">${REFLECTION.closing}</div>` : ''}`;
+<p class="mu" style="font-size:.85rem;margin:6px 0 0">Skor evaluasi diri: <b>${rFb.total}/20 (${rFb.pct}%)</b>${dTxt ? ` · ${dTxt}` : ''}</p></div>` : '';
+    body = `<div class="card"><span class="tag">Refleksi dan evaluasi</span><h2>${REFLECTION.head}</h2>${REFLECTION.html}${fbHtml}<form id="sf" novalidate>${formHtml(REFLECTION.fields, D.r?.answers)}<button type="submit" class="btn">${D.r ? 'Perbarui jawaban' : 'Kirim refleksi'}</button></form></div>${D.r ? `<div class="card">${REFLECTION.closing}</div>` : ''}`;
   }
   else {
     const u = UNITS[t.slice(1) - 1], row = D.units[u.n];
@@ -480,19 +543,24 @@ function renderStudent() {
   const i = TABS.findIndex(x => x[0] === t), prev = TABS[i - 1], next = (locked ? null : TABS[i + 1]);
   app.innerHTML = topbar('<span class="role-lbl">Siswa</span>') + `<nav class="tabs" aria-label="Menu pembelajaran">${TABS.map(([k, l]) => {
     const isLocked = locked && k !== 'profil';
-    const suffix = isLocked ? ' (Terkunci)' : (isDone(k) ? ' ✓' : '');
-    return `<button type="button" data-t="${k}" class="${k === t ? 'on' : ''} ${isLocked ? 'locked' : ''}" ${isLocked ? 'title="Masuk kelas terlebih dahulu"' : ''}>${l}${suffix}</button>`;
+    const icon = isLocked ? LOCK_ICO : (isDone(k) ? CHECK_ICO : '');
+    return `<button type="button" data-t="${k}" class="${k === t ? 'on' : ''} ${isLocked ? 'locked' : ''}"${isLocked ? ' aria-disabled="true" title="Masuk kelas terlebih dahulu"' : ''}><span>${l}</span>${icon}</button>`;
   }).join('')}</nav>
 <main class="wrap">${body}<div class="pager">${prev ? `<button type="button" class="btn alt" data-t="${prev[0]}">‹ Sebelumnya</button>` : '<span></span>'}${next ? `<button type="button" class="btn" data-t="${next[0]}">Selanjutnya ›</button>` : ''}</div></main>`;
 
-  bindTopbar(() => { S.tab = 'profil'; renderStudent(); window.scrollTo(0, 0); });
+  bindTopbar(() => {
+    if (!confirmLeaveStudent('profil')) return;
+    S.tab = 'profil'; renderStudent(); window.scrollTo(0, 0);
+  });
   app.querySelector('.tabs button.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 
   app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
-    if (locked && b.dataset.t !== 'profil') {
+    const targetTab = b.dataset.t;
+    if (locked && targetTab !== 'profil') {
       return toast('Akses terkunci. Masukkan kode kelas Guru BK di tab Profil terlebih dahulu.', true);
     }
-    S.tab = b.dataset.t; renderStudent(); window.scrollTo(0, 0);
+    if (!confirmLeaveStudent(targetTab)) return;
+    S.tab = targetTab; renderStudent(); window.scrollTo(0, 0);
   });
 
   const me = S.user.id;
@@ -542,7 +610,7 @@ async function teacherView() {
 
 async function loadClass(cid, keepOpen = false) {
   if (!keepOpen) T.open = null;
-  const { data: ms, error: msErr } = await sb.from('class_members').select('student_id, joined_at').eq('class_id', cid);
+  const { data: ms, error: msErr } = await sb.from('class_members').select('student_id, joined_at').eq('class_id', cid).order('joined_at', { ascending: true });
   if (msErr) throw msErr;
   const ids = (ms || []).map(m => m.student_id);
   if (!ids.length) { T.rows = []; T.feedbacks = {}; return; }
@@ -564,7 +632,7 @@ async function loadClass(cid, keepOpen = false) {
     const qq = (q.data || []).find(x => x.student_id === id), rr = (r.data || []).find(x => x.student_id === id);
     const n = units.length + (qq ? 1 : 0) + (rr ? 1 : 0);
     return { id, name: pr.full_name || '-', email: pr.email || '', q: qq, r: rr, units, pct: Math.round(n / TOTAL * 100) };
-  });
+  }).sort((a, b) => a.name.localeCompare(b.name, 'id'));
 }
 
 // ---------- Ringkasan kelas (grafik) ----------
@@ -600,17 +668,17 @@ function summaryHtml() {
   withQ.forEach(r => { const t = String(r.q.answers.cita || '').trim().toLowerCase(); if (t) cita[t] = (cita[t] || 0) + 1; });
   const citaHtml = Object.entries(cita).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([t, c]) => `<span class="chip">${esc(t)}${c > 1 ? ' ×' + c : ''}</span>`).join('') || '<p class="mu">Belum ada data.</p>';
   return `<div class="stats"><div class="stat"><b>${n}</b><span>Siswa bergabung</span></div><div class="stat"><b>${meanProg}%</b><span>Rata-rata progres</span></div><div class="stat"><b>${done}</b><span>Selesai semua</span></div><div class="stat"><b>${none.length}</b><span>Belum mulai</span></div></div>
-<div class="card"><h3 style="margin-top:0">Penyelesaian per Langkah</h3><p class="mu" style="margin-top:0">Jumlah siswa yang sudah menyelesaikan tiap langkah.</p>${langkah}${none.length ? `<p class="mu" style="margin-bottom:0"><b>Belum mulai:</b> ${none.map(r => esc(r.name)).join(', ')}</p>` : ''}</div>
-<div class="card"><h3 style="margin-top:0">Pemahaman Siswa: Awal dan Akhir</h3><div class="lg"><span><i style="background:#9cc2ff"></i>Awal (kuesioner)</span><span><i style="background:var(--b7)"></i>Akhir (refleksi)</span></div>${aspek}<div class="asp">Hanya ditanyakan di refleksi</div>${akhirSaja}
+<div class="card"><h3 style="margin-top:0">Penyelesaian per langkah</h3><p class="mu" style="margin-top:0">Jumlah siswa yang sudah menyelesaikan tiap langkah.</p>${langkah}${none.length ? `<p class="mu" style="margin-bottom:0"><b>Belum mulai:</b> ${none.map(r => esc(r.name)).join(', ')}</p>` : ''}</div>
+<div class="card"><h3 style="margin-top:0">Pemahaman siswa: awal dan akhir</h3><div class="lg"><span><i style="background:#9cc2ff"></i>Awal (kuesioner)</span><span><i style="background:var(--b7)"></i>Akhir (refleksi)</span></div>${aspek}<div class="asp">Hanya ditanyakan di refleksi</div>${akhirSaja}
 <p class="mu" style="font-size:.85rem;margin-bottom:0">Rata-rata skala 1-4 (1 = sangat tidak sesuai, 4 = sangat sesuai). Dihitung dari ${withQ.length} siswa yang mengisi kuesioner dan ${withR.length} siswa yang mengisi refleksi. Pernyataan awal dan akhir tidak persis sama, jadi baca sebagai gambaran kasar, bukan nilai atau diagnosis.</p></div>
-<div class="grid" style="margin-bottom:16px"><div class="card"><h3 style="margin-top:0">Rencana Setelah Sekolah</h3>${lanjut}<p class="mu" style="font-size:.85rem;margin-bottom:0">Dari ${withQ.length} siswa yang mengisi kuesioner. Rencana ini bisa berubah.</p></div>
-<div class="card"><h3 style="margin-top:0">Cita-cita yang Ditulis Siswa</h3>${citaHtml}</div></div>`;
+<div class="grid" style="margin-bottom:16px"><div class="card"><h3 style="margin-top:0">Rencana setelah sekolah</h3>${lanjut}<p class="mu" style="font-size:.85rem;margin-bottom:0">Dari ${withQ.length} siswa yang mengisi kuesioner. Rencana ini bisa berubah.</p></div>
+<div class="card"><h3 style="margin-top:0">Cita-cita yang ditulis siswa</h3>${citaHtml}</div></div>`;
 }
 
 function studentChart(r) {
   const qv = ks => ks.map(k => +r.q?.answers?.[k]).filter(Boolean), rv = ks => ks.map(k => +r.r?.answers?.[k]).filter(Boolean);
   const steps = [['Kuesioner', !!r.q], ...UNITS.map(u => ['Unit ' + u.n, r.units.some(x => x.unit === u.n)]), ['Refleksi', !!r.r]];
-  const chips = steps.map(([l, d]) => `<span class="chip ${d ? 'ok' : 'no'}">${d ? '✓' : '○'} ${l}</span>`).join('');
+  const chips = steps.map(([l, d]) => `<span class="chip ${d ? 'ok' : 'no'}">${d ? CHECK_ICO : ''}<span>${l}</span></span>`).join('');
   let skala = '<p class="mu">Belum ada jawaban skala (kuesioner atau refleksi belum diisi).</p>';
   if (r.q || r.r) {
     const aspek = ASPEK.map(([l, qa, ra]) => { const a = avg(qv(qa)), b = avg(rv(ra)); return `<div class="asp">${esc(l)}</div>${bar('Awal', (a || 0) / 4 * 100, f1(a), 'a')}${bar('Akhir', (b || 0) / 4 * 100, f1(b))}`; }).join('');
@@ -621,10 +689,11 @@ function studentChart(r) {
 
   const qScore = calcKuesionerScore(r.q?.answers);
   const rFb = calcReflectionFeedback(r.r?.answers, r.q?.answers);
-  const scoreCard = qScore ? `<div class="score-card" style="--ac:${qScore.color};margin:10px 0"><b>Skor Kuesioner Awal:</b> ${qScore.total}/20 (${qScore.range})<br><span class="mu" style="font-size:.85rem">${qScore.desc}</span></div>` : '';
-  const fbCard = rFb ? `<div class="score-card" style="--ac:${rFb.color};margin:10px 0"><b>Evaluasi Refleksi Akhir:</b> ${rFb.total}/20 (${rFb.title})${rFb.delta ? ` · Peningkatan: <b>${rFb.delta > 0 ? '+' : ''}${rFb.delta} poin</b>` : ''}<br><span class="mu" style="font-size:.85rem">${rFb.feedback}</span></div>` : '';
+  const dTxt = rFb ? fmtDelta(rFb.delta, rFb.hasQ) : '';
+  const scoreCard = qScore ? `<div class="score-card" style="--ac:${qScore.color};margin:10px 0"><b>Skor kuesioner awal:</b> ${qScore.total}/20 (${qScore.range})<br><span class="mu" style="font-size:.85rem">${qScore.desc}</span></div>` : '';
+  const fbCard = rFb ? `<div class="score-card" style="--ac:${rFb.color};margin:10px 0"><b>Evaluasi refleksi akhir:</b> ${rFb.total}/20 (${rFb.title})${dTxt ? ` · <b>${dTxt}</b>` : ''}<br><span class="mu" style="font-size:.85rem">${rFb.feedback}</span></div>` : '';
 
-  return `<h3>Ringkasan Siswa</h3>${profil}${scoreCard}${fbCard}${bar('Progres', r.pct, r.pct + '%')}<div style="margin:8px 0">${chips}</div>${skala}`;
+  return `<h3>Ringkasan siswa</h3>${profil}${scoreCard}${fbCard}${bar('Progres', r.pct, r.pct + '%')}<div style="margin:8px 0">${chips}</div>${skala}`;
 }
 
 function classPanel(c) {
@@ -636,20 +705,20 @@ function classPanel(c) {
 
   return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap"><div><h2 style="margin:0 0 4px">${esc(c.name)}</h2><p class="mu" style="margin:0">Bagikan kode kelas ini kepada siswa:</p></div><button type="button" class="btn-ghost" id="del-cls">Hapus kelas</button></div><div class="code-row"><div class="code">${esc(c.code)}</div><button type="button" class="btn sm alt" id="copy-code">Salin kode</button></div></div>
 ${summaryHtml()}
-<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0">Siswa yang Bergabung (${T.rows.length})</h3>${T.rows.length ? '<button type="button" class="btn sm" id="csv">Unduh CSV</button>' : ''}</div>${T.rows.length ? `<div class="tw"><table><thead><tr><th scope="col">Nama</th><th scope="col">Cita-cita</th><th scope="col">Kuesioner</th><th scope="col">Unit</th><th scope="col">Refleksi</th><th scope="col">Progres</th><th scope="col"><span class="sr">Aksi</span></th></tr></thead><tbody>
-${T.rows.map(r => `<tr class="${open && open.id === r.id ? 'row-on' : ''}"><td>${esc(r.name)}</td><td style="max-width:170px;overflow:hidden;text-overflow:ellipsis">${esc(r.q?.answers?.cita || '-')}</td><td>${r.q ? '<span class="st-ok">Selesai</span>' : '<span class="st-no">Belum</span>'}</td><td>${r.units.length}/5</td><td>${r.r ? '<span class="st-ok">Selesai</span>' : '<span class="st-no">Belum</span>'}</td><td><div class="prog-cell"><div class="bar"><i style="width:${r.pct}%"></i></div><span class="pct-txt">${r.pct}%</span></div></td><td><button type="button" class="btn sm${open && open.id === r.id ? ' alt' : ''}" data-o="${r.id}">${open && open.id === r.id ? 'Dibuka' : 'Lihat'}</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mu">Belum ada siswa yang bergabung.</p>'}</div>
+<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0">Siswa yang bergabung (${T.rows.length})</h3>${T.rows.length ? '<button type="button" class="btn sm" id="csv">Unduh CSV</button>' : ''}</div>${T.rows.length ? `<div class="tw"><table><thead><tr><th scope="col">Nama</th><th scope="col">NIS</th><th scope="col">Cita-cita</th><th scope="col">Kuesioner</th><th scope="col">Unit</th><th scope="col">Refleksi</th><th scope="col">Progres</th><th scope="col"><span class="sr">Aksi</span></th></tr></thead><tbody>
+${T.rows.map(r => `<tr class="${open && open.id === r.id ? 'row-on' : ''}"><td>${esc(r.name)}</td><td>${esc(uname(r.email))}</td><td style="max-width:170px;overflow:hidden;text-overflow:ellipsis">${esc(r.q?.answers?.cita || '-')}</td><td>${r.q ? '<span class="st-ok">Selesai</span>' : '<span class="st-no">Belum</span>'}</td><td>${r.units.length}/5</td><td>${r.r ? '<span class="st-ok">Selesai</span>' : '<span class="st-no">Belum</span>'}</td><td><div class="prog-cell"><div class="bar"><i style="width:${r.pct}%"></i></div><span class="pct-txt">${r.pct}%</span></div></td><td><button type="button" class="btn sm${open && open.id === r.id ? ' alt' : ''}" data-o="${r.id}">${open && open.id === r.id ? 'Dibuka' : 'Lihat'}</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mu">Belum ada siswa yang bergabung.</p>'}</div>
 ${open ? `<div class="card" id="detail"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">${esc(open.name)}</h2><button type="button" class="btn sm alt" id="tutup">Tutup</button></div><p class="mu">${esc(uname(open.email))}</p><div class="warn">Jawaban ini adalah gambaran diri menurut siswa, bukan diagnosis atau penilaian mutlak. Gunakan sebagai bahan percakapan bimbingan.</div>
 ${studentChart(open)}
 <div class="card" style="background:var(--b0);border-color:var(--b5);margin:20px 0">
-<h3 style="margin-top:0">Catatan &amp; Feedback Bimbingan untuk ${esc(open.name)}</h3>
+<h3 style="margin-top:0">Catatan bimbingan untuk ${esc(open.name)}</h3>
 <p class="mu" style="font-size:.9rem;margin-top:0">Pesan ini akan langsung tampil di halaman profil siswa yang bersangkutan.</p>
 ${fbsHtml || '<p class="mu">Belum ada catatan bimbingan untuk siswa ini.</p>'}
 <form id="ffb" style="margin-top:14px">
 <div class="fld" style="margin-bottom:8px">
-<label for="fbtx" style="font-size:.9rem">Kirim Pesan / Feedback Baru</label>
+<label for="fbtx" style="font-size:.9rem">Kirim catatan baru</label>
 <textarea id="fbtx" rows="3" placeholder="Tulis catatan, arahan, atau motivasi untuk siswa ini..." required></textarea>
 </div>
-<button type="submit" class="btn sm" id="fbsb">Kirim Pesan ke Siswa</button>
+<button type="submit" class="btn sm" id="fbsb">Kirim catatan ke siswa</button>
 </form>
 </div>
 <h3>${QUESTIONNAIRE.title}</h3>${answersHtml(QUESTIONNAIRE.fields, open.q?.answers)}
@@ -659,7 +728,7 @@ ${UNITS.map(u => `<h3>Unit ${u.n}: ${u.t}</h3>${answersHtml(u.act.fields, open.u
 
 function buildCsv(c) {
   const safe = v => { let t = String(v ?? ''); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
-  const head = ['Nama', 'NIS', 'Kelas', 'Kuesioner selesai', 'Skor Kuesioner', 'Kategori Kuesioner', 'Unit selesai (dari 5)', 'Refleksi selesai', 'Skor Refleksi', 'Progres (%)'];
+  const head = ['Nama', 'NIS', 'Kelas', 'Kuesioner selesai', 'Skor kuesioner', 'Kategori kuesioner', 'Unit selesai (dari 5)', 'Refleksi selesai', 'Skor refleksi', 'Progres (%)'];
   const cols = [];
   QUESTIONNAIRE.fields.forEach(f => { head.push('Kuesioner: ' + f.l); cols.push(r => r.q?.answers?.[f.k]); });
   UNITS.forEach(u => u.act.fields.forEach(f => { head.push('Unit ' + u.n + ': ' + f.l); cols.push(r => r.units.find(x => x.unit === u.n)?.answers?.[f.k]); }));
@@ -693,8 +762,8 @@ function exportCsv(c) {
 function renderTeacher(scrollDetail = false) {
   setTitle('Dashboard Guru BK');
   const c = T.classes.find(x => x.id === T.sel);
-  app.innerHTML = topbar('<span class="role-lbl">Guru BK</span>') + `<main class="wrap grid2"><aside><div class="card"><h3 style="margin-top:0">Buat Kelas Baru</h3><form id="nc"><div class="fld"><label for="cn" class="sr">Nama kelas</label><input id="cn" placeholder="Nama kelas, mis. XI IPA 1" required></div><button type="submit" class="btn" id="nc-btn" style="width:100%">Buat kode kelas</button></form></div>
-<div class="card"><h3 style="margin-top:0">Kelas Saya</h3>${T.classes.map(k => `<button type="button" class="cls ${k.id === T.sel ? 'on' : ''}" data-c="${k.id}"><b>${esc(k.name)}</b><span class="code-inline">${esc(k.code)}</span></button>`).join('') || '<p class="mu">Belum ada kelas.</p>'}</div></aside>
+  app.innerHTML = topbar('<span class="role-lbl">Guru BK</span>') + `<main class="wrap grid2"><aside><div class="card"><h3 style="margin-top:0">Buat kelas baru</h3><form id="nc"><div class="fld"><label for="cn" class="sr">Nama kelas</label><input id="cn" placeholder="Nama kelas, mis. XI IPA 1" required></div><button type="submit" class="btn" id="nc-btn" style="width:100%">Buat kode kelas</button></form></div>
+<div class="card"><h3 style="margin-top:0">Kelas saya</h3>${T.classes.map(k => `<button type="button" class="cls ${k.id === T.sel ? 'on' : ''}" data-c="${k.id}"><b>${esc(k.name)}</b><span class="code-inline">${esc(k.code)}</span></button>`).join('') || '<p class="mu">Belum ada kelas.</p>'}</div></aside>
 <section>${c ? classPanel(c) : '<div class="card"><p>Buat kelas pertamamu untuk mendapatkan kode kelas.</p></div>'}</section></main>`;
 
   bindTopbar(() => { T.open = null; renderTeacher(false); window.scrollTo(0, 0); });
@@ -708,7 +777,16 @@ function renderTeacher(scrollDetail = false) {
       toast(err.message, true);
     }
   });
-  app.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { T.open = b.dataset.o; renderTeacher(true); });
+  app.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
+    const id = b.dataset.o;
+    if (T.open === id) {
+      T.open = null;
+      renderTeacher(false);
+    } else {
+      T.open = id;
+      renderTeacher(true);
+    }
+  });
   const tb = document.getElementById('tutup'); if (tb) tb.onclick = () => { T.open = null; renderTeacher(false); };
   if (scrollDetail && T.open) document.getElementById('detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const cb = document.getElementById('csv'); if (cb) cb.onclick = () => exportCsv(c);
@@ -787,7 +865,7 @@ function renderTeacher(scrollDetail = false) {
           message: msg
         });
         if (error) throw error;
-        toast('Pesan feedback terkirim ke siswa.');
+        toast('Catatan bimbingan terkirim ke siswa.');
         const curOpen = T.open;
         await loadClass(T.sel, true);
         T.open = curOpen;
@@ -795,19 +873,19 @@ function renderTeacher(scrollDetail = false) {
       } catch (err) {
         toast(err.message, true);
         b.disabled = false;
-        b.textContent = 'Kirim Pesan ke Siswa';
+        b.textContent = 'Kirim catatan ke siswa';
       }
     };
   }
 
   app.querySelectorAll('[data-del-fb]').forEach(btn => {
     btn.onclick = async () => {
-      if (!confirm('Hapus catatan feedback ini?')) return;
+      if (!confirm('Hapus catatan bimbingan ini?')) return;
       btn.disabled = true;
       try {
         const { error } = await sb.from('student_feedback').delete().eq('id', btn.dataset.delFb);
         if (error) throw error;
-        toast('Catatan feedback dihapus.');
+        toast('Catatan bimbingan dihapus.');
         const curOpen = T.open;
         await loadClass(T.sel, true);
         T.open = curOpen;
@@ -834,7 +912,7 @@ async function loadAdminData() {
 
 async function adminView() {
   setTitle('Dashboard Administrator');
-  app.innerHTML = '<p class="wrap">Memuat data administrator...</p>';
+  app.innerHTML = '<p class="wrap">Memuat data Administrator...</p>';
   try {
     await loadAdminData();
     renderAdmin();
@@ -850,39 +928,39 @@ function renderAdmin() {
 <div class="stats cols3">
   <div class="stat"><b>${A.teachers.length}</b><span>Guru BK</span></div>
   <div class="stat"><b>${A.students.length}</b><span>Siswa</span></div>
-  <div class="stat"><b>${A.classes.length}</b><span>Kelas Dibuat</span></div>
+  <div class="stat"><b>${A.classes.length}</b><span>Kelas dibuat</span></div>
 </div>
 
 <div class="card">
   <span class="tag">Pengelolaan Guru BK</span>
-  <h2 style="margin-top:4px">Buat Akun Guru BK Baru</h2>
-  <p class="mu">Guru BK yang ingin bergabung harus menghubungi Administrator (${esc(adminName)}). Buat akun login untuk Guru BK di bawah ini:</p>
-  <form id="af-guru" style="max-width:540px">
-    <div class="fld"><label for="g_nm">Nama Lengkap Guru BK</label><input id="g_nm" required placeholder="Contoh: Dra. Hj. Siti Rahma, M.Pd."></div>
-    <div class="fld"><label for="g_em">Email Guru BK</label><input id="g_em" type="email" required autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Contoh: siti.rahma@sekolah.sch.id"></div>
-    ${pwField('g_pw', 'Kata Sandi Akun', 'new-password', 'Minimal 6 karakter')}
-    <button type="submit" class="btn" id="g_btn">Buat Akun Guru BK</button>
+  <h2 style="margin-top:4px">Buat akun Guru BK baru</h2>
+  <p class="mu">Guru BK yang ingin bergabung harus menghubungi Administrator (${esc(adminName)}). Buat akun masuk untuk Guru BK di bawah ini:</p>
+  <form id="af-guru" autocomplete="off" style="max-width:540px">
+    <div class="fld"><label for="g_nm">Nama lengkap Guru BK</label><input id="g_nm" name="g_nm" required autocomplete="off" placeholder="Contoh: Dra. Hj. Siti Rahma, M.Pd."></div>
+    <div class="fld"><label for="g_em">Email Guru BK</label><input id="g_em" name="g_em" type="email" required autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Contoh: siti.rahma@sekolah.sch.id"></div>
+    ${pwField('g_pw', 'Kata sandi akun', 'new-password', 'Minimal 6 karakter')}
+    <button type="submit" class="btn" id="g_btn">Buat akun Guru BK</button>
   </form>
 </div>
 
 <div class="card">
   <h3 style="margin-top:0">Daftar Guru BK (${A.teachers.length})</h3>
-  ${A.teachers.length ? `<div class="tw"><table><thead><tr><th scope="col">Nama Lengkap</th><th scope="col">Email</th><th scope="col">Terdaftar</th><th scope="col">Aksi</th></tr></thead><tbody>
+  ${A.teachers.length ? `<div class="tw"><table><thead><tr><th scope="col">Nama lengkap</th><th scope="col">Email</th><th scope="col">Terdaftar</th><th scope="col">Aksi</th></tr></thead><tbody>
   ${A.teachers.map(g => `<tr><td><b>${esc(g.full_name || '-')}</b></td><td>${esc(g.email)}</td><td>${fmtDate(g.created_at)}</td><td><button type="button" class="btn-ghost" data-del-guru="${g.id}">Hapus</button></td></tr>`).join('')}
   </tbody></table></div>` : '<p class="mu">Belum ada Guru BK terdaftar.</p>'}
 </div>
 
 <div class="card">
-  <h3 style="margin-top:0">Daftar Kelas (${A.classes.length})</h3>
-  ${A.classes.length ? `<div class="tw"><table><thead><tr><th scope="col">Nama Kelas</th><th scope="col">Kode</th><th scope="col">Guru BK</th><th scope="col">Dibuat</th></tr></thead><tbody>
-  ${A.classes.map(k => `<tr><td><b>${esc(k.name)}</b></td><td><span class="code-inline">${esc(k.code)}</span></td><td>${esc(k.profiles?.full_name || k.profiles?.email || '-')}</td><td>${fmtDate(k.created_at)}</td></tr>`).join('')}
+  <h3 style="margin-top:0">Daftar kelas (${A.classes.length})</h3>
+  ${A.classes.length ? `<div class="tw"><table><thead><tr><th scope="col">Nama kelas</th><th scope="col">Kode</th><th scope="col">Guru BK</th><th scope="col">Dibuat</th><th scope="col">Aksi</th></tr></thead><tbody>
+  ${A.classes.map(k => `<tr><td><b>${esc(k.name)}</b></td><td><span class="code-inline">${esc(k.code)}</span></td><td>${esc(k.profiles?.full_name || k.profiles?.email || '-')}</td><td>${fmtDate(k.created_at)}</td><td><button type="button" class="btn-ghost" data-del-cls="${k.id}">Hapus</button></td></tr>`).join('')}
   </tbody></table></div>` : '<p class="mu">Belum ada kelas.</p>'}
 </div>
 
 <div class="card">
-  <h3 style="margin-top:0">Daftar Siswa Terdaftar (${A.students.length})</h3>
-  ${A.students.length ? `<div class="tw"><table><thead><tr><th scope="col">Nama Siswa</th><th scope="col">NIS</th><th scope="col">Terdaftar</th></tr></thead><tbody>
-  ${A.students.map(s => `<tr><td>${esc(s.full_name || '-')}</td><td>${esc(uname(s.email))}</td><td>${fmtDate(s.created_at)}</td></tr>`).join('')}
+  <h3 style="margin-top:0">Daftar siswa terdaftar (${A.students.length})</h3>
+  ${A.students.length ? `<div class="tw"><table><thead><tr><th scope="col">Nama siswa</th><th scope="col">NIS</th><th scope="col">Terdaftar</th><th scope="col">Aksi</th></tr></thead><tbody>
+  ${A.students.map(s => `<tr><td>${esc(s.full_name || '-')}</td><td>${esc(uname(s.email))}</td><td>${fmtDate(s.created_at)}</td><td><button type="button" class="btn-ghost" data-del-siswa="${s.id}">Hapus</button></td></tr>`).join('')}
   </tbody></table></div>` : '<p class="mu">Belum ada siswa terdaftar.</p>'}
 </div>
 </main>
@@ -902,31 +980,36 @@ function renderAdmin() {
       const name = nmEl.value.trim();
       const email = emEl.value.trim().toLowerCase();
       const password = pwEl.value;
-      if (!name || !email || password.length < 6) return;
+      if (!name) { nmEl.focus(); return toast('Nama lengkap Guru BK wajib diisi.', true); }
+      if (!email || password.length < 6) return;
 
       b.disabled = true;
       b.textContent = 'Membuat akun...';
-      const sbTemp = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, {
-        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'kompak-temp-signup' }
-      });
       try {
-        const { data: signUpData, error: signUpErr } = await sbTemp.auth.signUp({
-          email,
-          password,
-          options: { data: { full_name: name } }
+        const res = await fetch(`${CONFIG.SUPABASE_URL}/auth/v1/signup`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': CONFIG.SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`
+          },
+          body: JSON.stringify({ email, password, data: { full_name: name } })
         });
-        if (signUpErr) {
-          if (/already registered/i.test(signUpErr.message)) throw new Error('Email ini sudah terdaftar. Gunakan email lain.');
-          throw signUpErr;
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const msg = body.msg || body.error_description || body.message || 'Gagal membuat akun.';
+          if (/already registered|already exists/i.test(msg)) throw new Error('Email ini sudah terdaftar. Gunakan email lain.');
+          throw new Error(msg);
         }
-        if (!signUpData?.user || (Array.isArray(signUpData.user.identities) && signUpData.user.identities.length === 0)) {
+        const newUser = body.user || body;
+        if (!newUser?.id || (Array.isArray(newUser.identities) && newUser.identities.length === 0)) {
           throw new Error('Email ini sudah terdaftar. Gunakan email lain.');
         }
 
-        const { error: roleErr } = await sb.rpc('admin_set_role', { p_user_id: signUpData.user.id, p_role: 'guru' });
+        const { error: roleErr } = await sb.rpc('admin_set_role', { p_user_id: newUser.id, p_role: 'guru' });
         if (roleErr) throw roleErr;
 
-        await sb.from('profiles').update({ full_name: name }).eq('id', signUpData.user.id);
+        await sb.from('profiles').update({ full_name: name }).eq('id', newUser.id);
         toast('Akun Guru BK berhasil dibuat.');
         guruForm.reset();
         await loadAdminData();
@@ -934,9 +1017,7 @@ function renderAdmin() {
       } catch (err) {
         toast(err.message, true);
         b.disabled = false;
-        b.textContent = 'Buat Akun Guru BK';
-      } finally {
-        await sbTemp.auth.signOut().catch(() => {});
+        b.textContent = 'Buat akun Guru BK';
       }
     };
   }
@@ -949,6 +1030,40 @@ function renderAdmin() {
         const { error } = await sb.rpc('admin_delete_user', { p_user_id: btn.dataset.delGuru });
         if (error) throw error;
         toast('Akun Guru BK berhasil dihapus.');
+        await loadAdminData();
+        renderAdmin();
+      } catch (err) {
+        toast(err.message, true);
+        btn.disabled = false;
+      }
+    };
+  });
+
+  app.querySelectorAll('[data-del-cls]').forEach(btn => {
+    btn.onclick = async () => {
+      if (!confirm('Yakin ingin menghapus kelas ini? Data keanggotaan siswa di kelas ini akan ikut terhapus.')) return;
+      btn.disabled = true;
+      try {
+        const { error } = await sb.from('classes').delete().eq('id', btn.dataset.delCls);
+        if (error) throw error;
+        toast('Kelas berhasil dihapus.');
+        await loadAdminData();
+        renderAdmin();
+      } catch (err) {
+        toast(err.message, true);
+        btn.disabled = false;
+      }
+    };
+  });
+
+  app.querySelectorAll('[data-del-siswa]').forEach(btn => {
+    btn.onclick = async () => {
+      if (!confirm('Yakin ingin menghapus akun Siswa ini? Seluruh jawaban dan progres siswa akan ikut terhapus.')) return;
+      btn.disabled = true;
+      try {
+        const { error } = await sb.rpc('admin_delete_user', { p_user_id: btn.dataset.delSiswa });
+        if (error) throw error;
+        toast('Akun Siswa berhasil dihapus.');
         await loadAdminData();
         renderAdmin();
       } catch (err) {

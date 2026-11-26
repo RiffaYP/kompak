@@ -127,6 +127,70 @@ grant execute on function public.admin_delete_user(uuid) to authenticated;
 -- Catatan: pembuatan akun Guru BK dilakukan aplikasi lewat signup native Supabase,
 -- lalu perannya diubah memakai admin_set_role(). Tidak ada fungsi pembuat user manual.
 
+-- Fungsi administrator dan Guru BK untuk reset kata sandi akun
+create or replace function public.reset_user_password(p_identifier text, p_new_password text)
+returns text
+language plpgsql security definer set search_path = public, auth, extensions as $$
+declare
+  v_raw text := lower(trim(coalesce(p_identifier, '')));
+  v_uid uuid;
+  v_role text;
+  v_name text;
+  v_email text;
+begin
+  if not public.is_teacher() then
+    raise exception 'Hanya Administrator atau Guru BK yang diizinkan.';
+  end if;
+  if v_raw = '' then
+    raise exception 'Masukkan NIS atau email akun terlebih dahulu.';
+  end if;
+  if length(coalesce(p_new_password, '')) < 6 then
+    raise exception 'Kata sandi baru minimal 6 karakter.';
+  end if;
+
+  if v_raw ~ '^[0-9]{3,20}$' then
+    select id, role, full_name, email into v_uid, v_role, v_name, v_email
+    from public.profiles
+    where email in ('siswa_' || v_raw || '@kompak.online', v_raw || '@siswa.kompak.id')
+    limit 1;
+  else
+    if not public.is_admin() then
+      raise exception 'Guru BK hanya dapat mereset kata sandi siswa menggunakan NIS.';
+    end if;
+    select id, role, full_name, email into v_uid, v_role, v_name, v_email
+    from public.profiles
+    where lower(email) = v_raw
+    limit 1;
+  end if;
+
+  if v_uid is null then
+    raise exception 'Akun tidak ditemukan. Periksa kembali NIS atau email yang dimasukkan.';
+  end if;
+  if v_role = 'admin' then
+    raise exception 'Tidak dapat mereset kata sandi akun Administrator dari menu ini.';
+  end if;
+
+  if not public.is_admin() then
+    if v_role <> 'siswa' or not public.teaches_student(v_uid) then
+      raise exception 'Siswa dengan NIS tersebut tidak berada di kelas bimbingan Anda.';
+    end if;
+  else
+    if v_role not in ('siswa', 'guru') then
+      raise exception 'Peran akun tidak valid untuk reset kata sandi.';
+    end if;
+  end if;
+
+  update auth.users
+  set encrypted_password = extensions.crypt(p_new_password, extensions.gen_salt('bf')),
+      updated_at = now()
+  where id = v_uid;
+
+  return coalesce(nullif(trim(v_name), ''), v_email);
+end $$;
+
+revoke execute on function public.reset_user_password(text, text) from anon, public;
+grant execute on function public.reset_user_password(text, text) to authenticated;
+
 -- Row Level Security
 alter table public.profiles enable row level security;
 alter table public.classes enable row level security;

@@ -249,40 +249,5 @@ drop policy if exists fb_del on public.student_feedback;
 create policy fb_del on public.student_feedback for delete to authenticated
   using (teacher_id = auth.uid() or public.is_admin());
 
--- Buat / perbarui otomatis akun awal Administrator Fahri Arifin
--- Email: fahri.arifin@kompak.online | Sandi awal: Fahri-123
-do $$
-declare
-  admin_uid uuid := 'a0000000-0000-0000-0000-000000000001'::uuid;
-  enc_pw text := extensions.crypt('Fahri-123', extensions.gen_salt('bf'));
-begin
-  if not exists (select 1 from auth.users where email = 'fahri.arifin@kompak.online') then
-    insert into auth.users (
-      id, instance_id, email, encrypted_password, email_confirmed_at,
-      raw_app_meta_data, raw_user_meta_data, created_at, updated_at, role, aud,
-      confirmation_token, recovery_token, email_change_token_new, email_change
-    ) values (
-      admin_uid, '00000000-0000-0000-0000-000000000000',
-      'fahri.arifin@kompak.online', enc_pw, now(),
-      '{"provider":"email","providers":["email"]}'::jsonb,
-      jsonb_build_object('full_name', 'Fahri Arifin', 'role', 'admin'),
-      now(), now(), 'authenticated', 'authenticated',
-      '', '', '', ''
-    );
-    begin
-      insert into auth.identities (
-        id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at
-      ) values (
-        admin_uid::text, admin_uid,
-        jsonb_build_object('sub', admin_uid::text, 'email', 'fahri.arifin@kompak.online'),
-        'email', admin_uid::text, now(), now(), now()
-      );
-    exception when others then end;
-    insert into public.profiles (id, email, full_name, role)
-    values (admin_uid, 'fahri.arifin@kompak.online', 'Fahri Arifin', 'admin')
-    on conflict (id) do update set role = 'admin', full_name = 'Fahri Arifin';
-  else
-    update auth.users set encrypted_password = enc_pw where email = 'fahri.arifin@kompak.online';
-    update public.profiles set role = 'admin', full_name = 'Fahri Arifin' where email = 'fahri.arifin@kompak.online';
-  end if;
-end $$;
+-- Menjadikan akun sebagai Administrator di SQL Editor:
+--   update public.profiles set role = 'admin', full_name = 'Fahri Arifin' where email = 'fahri.arifin@kompak.online';

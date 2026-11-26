@@ -161,7 +161,11 @@ tr.row-on td{background:var(--b0)}
 .join-form input{flex:1;min-width:0;text-transform:uppercase}
 .join-form button{flex-shrink:0}
 
-.ftr{text-align:center;padding:20px 16px;color:var(--mu);font-size:.85rem;border-top:1px solid var(--ln);margin-top:auto}
+.ftr{text-align:center;padding:24px 16px;color:var(--mu);font-size:.84rem;line-height:1.55;border-top:1px solid var(--ln);margin-top:auto}
+.ftr p{margin:0}
+.ftr-credit b{color:var(--tx);font-weight:600}
+.ftr .ftr-copy{margin-top:8px;font-size:.8rem}
+.ftr .ftr-admin{margin-top:10px}
 .ftr a{color:var(--b7);text-decoration:none;font-weight:600}
 .ftr a:hover{text-decoration:underline}
 .fb-item{background:var(--b0);border-left:3px solid var(--b7);border-radius:8px;padding:12px 14px;margin-bottom:12px}

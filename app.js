@@ -87,7 +87,9 @@ function toast(m, err) {
   t.textContent = m; t.className = err ? 'err' : ''; t.style.display = 'block';
   clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 3500);
 }
-const errMsg = e => /Invalid login/i.test(e.message) ? 'NIS/email atau kata sandi salah.' : /already registered/i.test(e.message) ? 'Akun ini sudah terdaftar.' : e.message;
+const errMsg = (e, role) => /Invalid login/i.test(e.message)
+  ? (role === 'siswa' ? 'NIS atau kata sandi salah.' : 'Email atau kata sandi salah.')
+  : /already registered/i.test(e.message) ? 'Akun ini sudah terdaftar.' : e.message;
 
 // ---------- Auth ----------
 async function loadProfile(u) {
@@ -147,7 +149,7 @@ function authView(role, reg) {
 <h2 style="margin-top:12px">${title}</h2>
 ${subtitle}
 <form id="af">${reg ? '<div class="fld"><label>Nama lengkap</label><input id="nm" required autocomplete="name"></div>' : ''}
-${(admin || guru) ? `<div class="fld"><label>${admin ? 'Email Administrator' : 'Email'}</label><input id="em" type="email" required autocomplete="email" placeholder="${admin ? 'fahri.arifin@kompak.online' : 'email@sekolah.sch.id'}"></div>` : '<div class="fld"><label>NIS</label><input id="em" required inputmode="numeric" pattern="[0-9]{3,20}" minlength="3" maxlength="20" autocomplete="username" placeholder="Masukkan NIS (angka saja)"></div>'}
+${(admin || guru) ? `<div class="fld"><label>${admin ? 'Email Administrator' : 'Email'}</label><input id="em" type="email" required autocomplete="email" placeholder="Masukkan alamat email"></div>` : '<div class="fld"><label>NIS</label><input id="em" required inputmode="numeric" pattern="[0-9]{3,20}" minlength="3" maxlength="20" autocomplete="username" placeholder="Masukkan NIS (angka saja)"></div>'}
 <div class="fld"><label>Kata sandi</label><input id="pw" type="password" required minlength="6" autocomplete="${reg ? 'new-password' : 'current-password'}"></div>
 <button class="btn" style="width:100%">${reg ? 'Daftar' : 'Masuk'}</button></form>
 <p style="margin-top:16px;text-align:center">${admin ? '<a href="#beranda">‹ Beranda</a> · <a href="#masuk/guru">Guru BK</a> · <a href="#masuk/siswa">Siswa</a>' : guru ? '<a href="#masuk/siswa">Masuk sebagai Siswa</a>' : reg ? 'Sudah punya akun? <a href="#masuk/siswa">Masuk</a>' : 'Belum punya akun? <a href="#daftar/siswa">Daftar</a> · <a href="#masuk/guru">Guru BK</a>'}</p></div></main>
@@ -179,7 +181,7 @@ ${(admin || guru) ? `<div class="fld"><label>${admin ? 'Email Administrator' : '
         throw new Error(role === 'admin' ? 'Akun ini bukan akun Administrator.' : role === 'guru' ? 'Akun ini bukan akun Guru BK.' : 'Akun ini bukan akun siswa.');
       }
       location.hash = ''; route();
-    } catch (err) { toast(errMsg(err), true); btn.disabled = false; }
+    } catch (err) { toast(errMsg(err, role), true); btn.disabled = false; }
   };
 }
 

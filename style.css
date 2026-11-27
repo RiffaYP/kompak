@@ -214,8 +214,9 @@ tr.row-on td{background:var(--b0)}
   .hero p{font-size:.82rem;margin:0 auto 7px;line-height:1.38}
   .chips{gap:5px;margin:7px 0 10px}
   .chips span{font-size:.76rem;padding:3px 8px}
-  .cta{gap:6px;flex-direction:column;align-items:center}
-  .cta .btn{width:82%;min-height:38px;padding:7px 12px;font-size:.86rem}
+  .cta{gap:8px;flex-direction:column;align-items:center}
+  .cta .btn{width:auto;min-width:min(240px,80%);max-width:280px;min-height:40px;padding:8px 26px;font-size:.9rem}
+  .hero .hero-start{display:none}
   .hero .art{max-width:140px;margin:4px auto -4px;opacity:.85}
   .acc-btn{font-size:.8rem;padding:8px 10px;gap:6px}
   .acc-ico{width:18px;height:18px}

@@ -234,7 +234,7 @@ const footerHtml = (showPortal = false) => `<footer class="ftr"><div class="ftr-
 function homeView() {
   setTitle();
   app.innerHTML = `<header class="hero"><div class="logo-card"><img src="logo.png" alt="Logo KOMPAK - Kenali Potensi dan Arah Karier"></div><h1 class="sr">KOMPAK - Kenali Potensi dan Arah Karier</h1>
-<p class="slogan">"${INTRO.slogan || INTRO.tagline}"</p><p>${INTRO.welcome}</p><p><b>${INTRO.start}</b></p>
+<p class="slogan">"${INTRO.slogan || INTRO.tagline}"</p><p>${INTRO.welcome}</p><p class="hero-start"><b>${INTRO.start}</b></p>
 <div class="chips">${INTRO.chips.map(c => `<span>${c}</span>`).join('')}</div>
 <div class="cta"><a class="btn" href="#masuk/siswa">Masuk sebagai Siswa</a><a class="btn alt" href="#masuk/guru">Masuk sebagai Guru BK</a></div>${ART.hero}</header>
 <main class="wrap"><h2 class="home-h">Tujuan &amp; Petunjuk</h2>${guideHtml()}

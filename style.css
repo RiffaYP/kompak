@@ -45,15 +45,15 @@ a{color:var(--b7)}
 .cta .btn.alt{background:transparent;color:#fff;border-color:#fff}
 .cta .btn.alt:hover{background:rgba(255,255,255,.14);color:#fff;border-color:#fff}
 @media(max-width:600px){
-  .hero{padding:24px 16px 20px}
-  .logo-card{width:min(160px,50%);padding:10px 14px;margin-bottom:12px;border-radius:14px}
-  .hero .slogan{font-size:.98rem;margin:0 auto 10px}
-  .hero p{font-size:.88rem;margin:0 auto 9px;line-height:1.45}
-  .chips{gap:6px;margin:10px 0 14px}
-  .chips span{font-size:.8rem;padding:3px 9px}
-  .cta{gap:8px;flex-direction:column;align-items:center}
-  .cta .btn{width:80%;min-height:42px;padding:8px 12px;font-size:.9rem}
-  .art{max-width:240px;margin:12px auto 2px}
+  .hero{padding:18px 16px 14px}
+  .logo-card{width:min(130px,42%);padding:8px 12px;margin-bottom:10px;border-radius:12px}
+  .hero .slogan{font-size:.92rem;margin:0 auto 8px}
+  .hero p{font-size:.84rem;margin:0 auto 8px;line-height:1.4}
+  .chips{gap:5px;margin:8px 0 12px}
+  .chips span{font-size:.78rem;padding:3px 9px}
+  .cta{gap:7px;flex-direction:column;align-items:center}
+  .cta .btn{width:80%;min-height:40px;padding:7px 12px;font-size:.88rem}
+  .art{max-width:190px;margin:8px auto 0;opacity:.75}
   .acc-btn{font-size:.8rem;padding:8px 6px;gap:5px}
   .acc-ico{width:18px;height:18px}
   .unit-card .unit-body p{display:block;font-size:.72rem;line-height:1.4}

@@ -13,6 +13,15 @@ Aplikasi web bimbingan karier interaktif berbasis static web (HTML, CSS, Vanilla
 | `app.js` | Logika autentikasi, dashboard Siswa, Guru BK, Administrator, dan feedback |
 | `config.js` | URL proyek dan anon key Supabase |
 | `schema.sql` | Skema database, fungsi PostgreSQL, dan RLS |
+| `.gitignore` | Mengabaikan arsip build (mis. `KOMPAK.zip`) agar tidak masuk repo |
+
+---
+
+## Halaman Beranda
+- **Hero biru**: logo, slogan, deskripsi singkat, chips, dan dua tombol masuk (Siswa, Guru BK). Di layar HP (≤600px) hero dipadatkan (logo, ilustrasi, dan jarak diperkecil) agar ringkas.
+- **Tujuan & Petunjuk**: dua tombol accordion terpisah (*Tujuan Penggunaan*, *Petunjuk Penggunaan*). Isi muncul ke bawah saat diklik; kedua panel dapat dibuka bersamaan.
+- **Lima Unit Pembelajaran**: disusun sebagai kartu dua kolom; Unit 5 menempati satu baris penuh. Deskripsi unit tampil penuh di desktop dan diperkecil di HP.
+- **Footer biru tua**: teks "Developed Based on the ADDIE Model", identitas (Concept & Design: Fahri Arifin; Technical Development: Riffa Yudika & Rifki Yudika), dan hak cipta. Tautan **System Portal** kecil di pojok kanan bawah (hanya di beranda) menuju halaman login Administrator.
 
 ---
 
@@ -41,7 +50,7 @@ Aplikasi web bimbingan karier interaktif berbasis static web (HTML, CSS, Vanilla
   - Pemantauan seluruh kelas dan siswa terdaftar.
 
 ### 2. Guru BK
-- **Akses**: Masuk melalui tombol **Masuk sebagai Guru BK** (akun didaftarkan oleh Administrator).
+- **Akses**: Masuk melalui tombol **Masuk sebagai Guru BK** pada hero beranda (akun didaftarkan oleh Administrator). Halaman login tiap peran tidak saling menautkan ke peran lain; navigasi kembali melalui "‹ Kembali ke Beranda".
 - **Fitur**:
   - Pembuatan kelas bimbingan, penerbitan kode kelas unik, salin kode, dan hapus kelas.
   - Reset kata sandi Siswa yang berada di kelas bimbingannya (menggunakan NIS).

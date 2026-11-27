@@ -44,20 +44,6 @@ a{color:var(--b7)}
 .cta .btn:hover{background:var(--b1)}
 .cta .btn.alt{background:transparent;color:#fff;border-color:#fff}
 .cta .btn.alt:hover{background:rgba(255,255,255,.14);color:#fff;border-color:#fff}
-@media(max-width:600px){
-  .hero{padding:18px 16px 14px}
-  .logo-card{width:min(130px,42%);padding:8px 12px;margin-bottom:10px;border-radius:12px}
-  .hero .slogan{font-size:.92rem;margin:0 auto 8px}
-  .hero p{font-size:.84rem;margin:0 auto 8px;line-height:1.4}
-  .chips{gap:5px;margin:8px 0 12px}
-  .chips span{font-size:.78rem;padding:3px 9px}
-  .cta{gap:7px;flex-direction:column;align-items:center}
-  .cta .btn{width:80%;min-height:40px;padding:7px 12px;font-size:.88rem}
-  .art{max-width:190px;margin:8px auto 0;opacity:.75}
-  .acc-btn{font-size:.8rem;padding:8px 6px;gap:5px}
-  .acc-ico{width:18px;height:18px}
-  .unit-card .unit-body p{display:block;font-size:.72rem;line-height:1.4}
-}
 
 .card{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:16px;margin-bottom:16px;box-shadow:0 2px 8px rgba(21,86,192,.06);max-width:100%;box-sizing:border-box}
 .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
@@ -214,4 +200,18 @@ tr.row-on td{background:var(--b0)}
   .grid2{grid-template-columns:300px 1fr}
   .wrap{padding:20px 16px 48px}
   .card{padding:20px}
+}
+@media(max-width:600px){
+  .hero{padding:16px 14px 12px}
+  .logo-card{width:min(120px,38%);padding:6px 10px;margin-bottom:8px;border-radius:12px}
+  .hero .slogan{font-size:.9rem;margin:0 auto 7px}
+  .hero p{font-size:.82rem;margin:0 auto 7px;line-height:1.38}
+  .chips{gap:5px;margin:7px 0 10px}
+  .chips span{font-size:.76rem;padding:3px 8px}
+  .cta{gap:6px;flex-direction:column;align-items:center}
+  .cta .btn{width:82%;min-height:38px;padding:7px 12px;font-size:.86rem}
+  .hero .art{max-width:150px;margin:6px auto 0;opacity:.7}
+  .acc-btn{font-size:.8rem;padding:8px 6px;gap:5px}
+  .acc-ico{width:18px;height:18px}
+  .unit-card .unit-body p{display:block;font-size:.72rem;line-height:1.4}
 }

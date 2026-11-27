@@ -53,8 +53,10 @@ a{color:var(--b7)}
   .chips span{font-size:.8rem;padding:3px 9px}
   .cta{gap:8px;flex-direction:column;align-items:center}
   .cta .btn{width:80%;min-height:42px;padding:8px 12px;font-size:.9rem}
-  .art{max-width:290px;margin:14px auto 2px}
-  .unit-card .unit-body p{display:none}
+  .art{max-width:240px;margin:12px auto 2px}
+  .acc-btn{font-size:.8rem;padding:8px 6px;gap:5px}
+  .acc-ico{width:18px;height:18px}
+  .unit-card .unit-body p{display:block;font-size:.72rem;line-height:1.4}
 }
 
 .card{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:16px;margin-bottom:16px;box-shadow:0 2px 8px rgba(21,86,192,.06);max-width:100%;box-sizing:border-box}

@@ -19,7 +19,7 @@ Aplikasi web bimbingan karier interaktif berbasis static web (HTML, CSS, Vanilla
 
 ## Halaman Beranda
 - **Hero biru**: logo, slogan, deskripsi singkat, chips, dan dua tombol masuk (Siswa, Guru BK). Di layar HP (≤600px) hero dipadatkan (logo, ilustrasi, dan jarak diperkecil secara signifikan) agar ringkas dan isi putih di bawah langsung terlihat.
-- **Tujuan & Petunjuk**: dua tombol accordion terpisah (*Tujuan Penggunaan*, *Petunjuk Penggunaan*). Isi muncul ke bawah saat diklik; kedua panel dapat dibuka bersamaan.
+- **Tujuan & Petunjuk**: dua tombol accordion terpisah (*Tujuan Penggunaan*, *Petunjuk Penggunaan*) dengan indikator chevron. Isi muncul ke bawah saat diklik; kedua panel dapat dibuka bersamaan.
 - **Lima Unit Pembelajaran**: disusun sebagai kartu dua kolom; Unit 5 menempati satu baris penuh. Deskripsi unit tampil penuh di desktop dan diperkecil di HP.
 - **Footer biru tua**: teks "Developed Based on the ADDIE Model", identitas (Concept & Design: Fahri Arifin; Technical Development: Riffa Yudika & Rifki Yudika), dan hak cipta. Tautan **System Portal** kecil di pojok kanan bawah (hanya di beranda) menuju halaman login Administrator.
 

@@ -221,9 +221,10 @@ function renderLoadError(msg, retryFn) {
 }
 
 // ---------- Beranda ----------
+const accChev = '<span class="acc-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>';
 const guideHtml = () => `<div class="acc">
-<button type="button" class="acc-btn" data-acc="tujuan" aria-expanded="false"><span class="acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg></span>Tujuan Penggunaan</button>
-<button type="button" class="acc-btn" data-acc="petunjuk" aria-expanded="false"><span class="acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20"/></svg></span>Petunjuk Penggunaan</button>
+<button type="button" class="acc-btn" data-acc="tujuan" aria-expanded="false"><span class="acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg></span><span class="acc-lbl">Tujuan Penggunaan</span>${accChev}</button>
+<button type="button" class="acc-btn" data-acc="petunjuk" aria-expanded="false"><span class="acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20"/></svg></span><span class="acc-lbl">Petunjuk Penggunaan</span>${accChev}</button>
 </div>
 <div class="acc-panel" id="acc-tujuan" hidden><div class="card"><p style="margin-top:0">Melalui media KOMPAK, kamu diharapkan dapat:</p><ol>${INTRO.goals.map(g => `<li>${g}</li>`).join('')}</ol></div></div>
 <div class="acc-panel" id="acc-petunjuk" hidden><div class="card"><p style="margin-top:0">Agar lebih mudah menggunakan KOMPAK, ikuti langkah berikut:</p><ol>${INTRO.steps.map(g => `<li>${g}</li>`).join('')}</ol></div></div>`;

@@ -208,16 +208,16 @@ tr.row-on td{background:var(--b0)}
   .card{padding:20px}
 }
 @media(max-width:600px){
-  .hero{padding:16px 14px 0}
-  .logo-card{width:min(120px,38%);padding:6px 10px;margin-bottom:8px;border-radius:12px}
-  .hero .slogan{font-size:.9rem;margin:0 auto 7px}
-  .hero p{font-size:.82rem;margin:0 auto 7px;line-height:1.38}
-  .chips{gap:5px;margin:7px 0 10px}
-  .chips span{font-size:.76rem;padding:3px 8px}
+  .hero{padding:24px 14px 18px}
+  .logo-card{width:min(130px,40%);padding:6px 10px;margin-bottom:12px;border-radius:12px}
+  .hero .slogan{font-size:.92rem;margin:0 auto 9px}
+  .hero p{font-size:.84rem;margin:0 auto 9px;line-height:1.42}
+  .chips{gap:6px;margin:10px 0 14px}
+  .chips span{font-size:.78rem;padding:3px 9px}
   .cta{gap:8px;flex-direction:column;align-items:center}
   .cta .btn{width:auto;min-width:min(240px,80%);max-width:280px;min-height:40px;padding:8px 26px;font-size:.9rem}
   .hero .hero-start{display:none}
-  .hero .art{max-width:140px;margin:4px auto -4px;opacity:.85}
+  .hero .art{max-width:230px;margin:14px auto 0;opacity:.9}
   .acc-btn{font-size:.8rem;padding:8px 10px;gap:6px}
   .acc-ico{width:18px;height:18px}
   .unit-card .unit-body p{font-size:.76rem}

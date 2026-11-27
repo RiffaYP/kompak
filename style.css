@@ -175,18 +175,18 @@ tr.row-on td{background:var(--b0)}
 @media(min-width:600px){.ftr-id{grid-template-columns:auto 1fr;gap:8px 40px}}
 .home-h{font-size:1.35rem}
 .acc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.acc-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1.5px solid var(--ln);background:#fff;border-radius:12px;padding:10px 14px;font:inherit;font-weight:600;font-size:.95rem;color:var(--b9);cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.acc-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1.5px solid var(--ln);background:#fff;border-radius:12px;padding:8px 10px;font:inherit;font-weight:600;font-size:.88rem;color:var(--b9);cursor:pointer;text-align:center;line-height:1.2;transition:border-color .15s,background .15s,color .15s}
 .acc-btn:hover{border-color:var(--b5)}
 .acc-btn.on{background:var(--b1);border-color:var(--b7);color:var(--b7)}
 .acc-ico{display:inline-flex;width:20px;height:20px;color:var(--b7);flex-shrink:0}
 .acc-ico svg{width:100%;height:100%}
 .acc-panel{margin-bottom:12px}
 .unit-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.unit-card{display:grid;grid-template-columns:26px 1fr;gap:12px;align-items:start;background:#fff;border:1px solid var(--ln);border-radius:14px;padding:14px 16px;box-shadow:0 2px 8px rgba(21,86,192,.06)}
+.unit-card{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start;background:#fff;border:1px solid var(--ln);border-radius:14px;padding:12px 12px;box-shadow:0 2px 8px rgba(21,86,192,.06);min-width:0}
 .unit-card:last-child{grid-column:1/-1}
-.unit-card .unit-body h3{margin:0 0 2px;font-size:1rem;color:var(--b9);line-height:1.3}
-.unit-card .unit-body p{margin:0;font-size:.86rem;line-height:1.45}
-@media(max-width:420px){.acc{grid-template-columns:1fr}}
+.unit-card .unit-body h3{margin:0 0 2px;font-size:.95rem;color:var(--b9);line-height:1.25}
+.unit-card .unit-body p{margin:0;font-size:.8rem;line-height:1.4}
+@media(max-width:420px){.wrap{padding-left:16px;padding-right:16px}.unit-grid{gap:10px}}
 .fb-item{background:var(--b0);border-left:3px solid var(--b7);border-radius:8px;padding:12px 14px;margin-bottom:12px}
 .fb-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:.9rem}
 .fb-body{margin:0;white-space:pre-wrap;font-size:.95rem}

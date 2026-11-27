@@ -221,10 +221,14 @@ function renderLoadError(msg, retryFn) {
 }
 
 // ---------- Beranda ----------
-const guideHtml = () => `<div class="grid"><div class="card"><h3 style="margin-top:0">Tujuan penggunaan</h3><p>Melalui media KOMPAK, kamu diharapkan dapat:</p><ol>${INTRO.goals.map(g => `<li>${g}</li>`).join('')}</ol></div>
-<div class="card"><h3 style="margin-top:0">Petunjuk penggunaan</h3><p>Agar lebih mudah menggunakan KOMPAK, ikuti langkah berikut:</p><ol>${INTRO.steps.map(g => `<li>${g}</li>`).join('')}</ol></div></div>`;
+const guideHtml = () => `<div class="acc">
+<button type="button" class="acc-btn" data-acc="tujuan" aria-expanded="false"><span class="acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg></span>Tujuan Penggunaan</button>
+<button type="button" class="acc-btn" data-acc="petunjuk" aria-expanded="false"><span class="acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20"/></svg></span>Petunjuk Penggunaan</button>
+</div>
+<div class="acc-panel" id="acc-tujuan" hidden><div class="card"><p style="margin-top:0">Melalui media KOMPAK, kamu diharapkan dapat:</p><ol>${INTRO.goals.map(g => `<li>${g}</li>`).join('')}</ol></div></div>
+<div class="acc-panel" id="acc-petunjuk" hidden><div class="card"><p style="margin-top:0">Agar lebih mudah menggunakan KOMPAK, ikuti langkah berikut:</p><ol>${INTRO.steps.map(g => `<li>${g}</li>`).join('')}</ol></div></div>`;
 
-const footerHtml = (showAdmin = true) => `<footer class="ftr"><p class="ftr-credit">Designed &amp; Conceptualized by <b>Fahri Arifin</b></p><p class="ftr-credit">Developed in Collaboration with <b>Riffa Yudika &amp; Rifki Yudika</b></p><p class="ftr-copy">© 2026 KOMPAK. All Rights Reserved.</p>${showAdmin ? '<p class="ftr-admin"><a href="#masuk/admin">Masuk Administrator</a></p>' : ''}</footer>`;
+const footerHtml = (showPortal = false) => `<footer class="ftr"><div class="ftr-inner"><p class="ftr-addie">Developed Based on the ADDIE Model</p><div class="ftr-id"><div><span class="ftr-lbl">Concept &amp; Design:</span><b>Fahri Arifin</b></div><div><span class="ftr-lbl">Technical Development:</span><b>Riffa Yudika &amp; Rifki Yudika</b></div></div><div class="ftr-bottom"><p class="ftr-copy">© 2026 KOMPAK. All Rights Reserved.</p>${showPortal ? '<a class="ftr-portal" href="#masuk/admin">System Portal</a>' : ''}</div></div></footer>`;
 
 function homeView() {
   setTitle();
@@ -232,10 +236,25 @@ function homeView() {
 <p class="slogan">"${INTRO.slogan || INTRO.tagline}"</p><p>${INTRO.welcome}</p><p><b>${INTRO.start}</b></p>
 <div class="chips">${INTRO.chips.map(c => `<span>${c}</span>`).join('')}</div>
 <div class="cta"><a class="btn" href="#masuk/siswa">Masuk sebagai Siswa</a><a class="btn alt" href="#masuk/guru">Masuk sebagai Guru BK</a></div>${ART.hero}</header>
-<main class="wrap"><h2>Tujuan dan petunjuk penggunaan</h2>${guideHtml()}
-<h2 style="margin-top:28px">Lima unit pembelajaran</h2><p>Setiap unit saling berkaitan. Pelajari semuanya agar kamu semakin memahami arah masa depanmu.</p>
-<div class="card unit-list-card"><ol class="unit-list">${UNITS.map(u => `<li class="unit-row"><span class="unit-ico" aria-hidden="true">${ART.units[u.n - 1]}</span><div class="unit-body"><span class="unit-kicker">Unit ${u.n}</span><h3>${u.t}</h3><p class="mu">${u.d}</p></div></li>`).join('')}</ol></div></main>
+<main class="wrap"><h2 class="home-h">Tujuan &amp; Petunjuk</h2>${guideHtml()}
+<h2 class="home-h" style="margin-top:28px">Lima unit pembelajaran</h2>
+<div class="unit-grid">${UNITS.map(u => `<div class="unit-card"><span class="unit-ico" aria-hidden="true">${ART.units[u.n - 1]}</span><div class="unit-body"><span class="unit-kicker">Unit ${u.n}</span><h3>${u.t}</h3><p class="mu">${u.d}</p></div></div>`).join('')}</div></main>
 ${footerHtml(true)}`;
+
+  bindAccordion();
+}
+
+function bindAccordion(root = app) {
+  root.querySelectorAll('[data-acc]').forEach(btn => {
+    btn.onclick = () => {
+      const panel = document.getElementById('acc-' + btn.dataset.acc);
+      if (!panel) return;
+      const open = panel.hidden;
+      panel.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+      btn.classList.toggle('on', open);
+    };
+  });
 }
 
 // ---------- Login / Daftar ----------
@@ -266,7 +285,7 @@ ${(admin || guru) ? `<div class="fld"><label for="${emId}">${admin ? 'Email Admi
 ${pwField(pwId, 'Kata sandi', `section-${role} ${reg ? 'new-password' : 'current-password'}`)}
 <button type="submit" class="btn" style="width:100%">${reg ? 'Daftar' : 'Masuk'}</button></form>
 ${authLinks}</div></main>
-${footerHtml(!admin)}`;
+${footerHtml(false)}`;
 
   bindPwToggles(app);
 
@@ -555,6 +574,7 @@ function renderStudent() {
     if (!confirmLeaveStudent('profil')) return;
     S.tab = 'profil'; renderStudent(); window.scrollTo(0, 0);
   });
+  bindAccordion();
   app.querySelector('.tabs button.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 
   app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {

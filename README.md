@@ -31,7 +31,7 @@ Aplikasi web bimbingan karier interaktif berbasis static web (HTML, CSS, Vanilla
 ## Peran & Hak Akses Pengguna
 
 ### 1. Administrator
-- **Akses**: Masuk melalui tautan **Masuk Administrator** pada footer paling bawah halaman.
+- **Akses**: Masuk melalui tautan **System Portal** kecil di pojok kanan bawah footer beranda.
 - **Fitur**:
   - Ringkasan statistik (jumlah Guru BK, Siswa, dan Kelas).
   - Pendaftaran akun Guru BK baru (Guru BK tidak dapat mendaftar mandiri). Akun dibuat aplikasi lewat signup native Supabase, lalu perannya diubah menjadi `guru` memakai fungsi `admin_set_role`.

@@ -269,13 +269,11 @@ function authView(role, reg) {
     ? '<p class="mu">Akun Guru BK dikelola oleh Administrator. Belum punya akun atau lupa kata sandi? Silakan hubungi Administrator.</p>'
     : '';
 
-  const authLinks = admin
-    ? '<div class="auth-links"><div class="auth-links-row"><a href="#masuk/siswa">Masuk sebagai Siswa</a><span class="mu" aria-hidden="true">·</span><a href="#masuk/guru">Masuk sebagai Guru BK</a></div><p><a href="#beranda">‹ Kembali ke Beranda</a></p></div>'
-    : guru
-    ? '<div class="auth-links"><p><a href="#masuk/siswa">Masuk sebagai Siswa</a></p><p><a href="#beranda">‹ Kembali ke Beranda</a></p></div>'
+  const authLinks = admin || guru
+    ? '<div class="auth-links"><p><a href="#beranda">‹ Kembali ke Beranda</a></p></div>'
     : reg
     ? '<div class="auth-links"><p>Sudah punya akun? <a href="#masuk/siswa">Masuk</a></p></div>'
-    : '<div class="auth-links"><p>Belum punya akun? <a href="#daftar/siswa">Daftar</a></p><p><a href="#masuk/guru">Masuk sebagai Guru BK</a></p><p class="mu" style="font-size:.84rem;margin-top:4px">Lupa kata sandi? Hubungi Guru BK yang mengelola kelasmu.</p></div>';
+    : '<div class="auth-links"><p>Belum punya akun? <a href="#daftar/siswa">Daftar</a></p><p class="mu" style="font-size:.84rem;margin-top:4px">Lupa kata sandi? Hubungi Guru BK yang mengelola kelasmu.</p></div>';
 
   app.innerHTML = `<main class="wrap auth-wrap"><div class="card auth"><a href="#beranda" class="logo"><img src="logo-icon.png" alt="" width="40" height="40"><span>KOMPAK</span></a>
 <h2 style="margin-top:12px">${title}</h2>

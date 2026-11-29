@@ -1,7 +1,6 @@
-// Seluruh materi KOMPAK (dari PPT) dan definisi formulir. Ubah teks di sini tanpa menyentuh logika aplikasi.
-const SCALE = ['Sangat tidak sesuai', 'Tidak sesuai', 'Sesuai', 'Sangat sesuai'];
+// Seluruh materi KOMPAK, definisi formulir, dan data persona. Ubah teks di sini tanpa menyentuh logika aplikasi.
+const SCALE = ['Sangat Tidak Setuju', 'Tidak Setuju', 'Setuju', 'Sangat Setuju'];
 const li = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
-const tip = (h, t) => `<div class="note"><b>${h}</b> ${t}</div>`;
 
 const INTRO = {
   tagline: 'Kenali dirimu, temukan potensimu, dan rencanakan masa depanmu.',
@@ -13,73 +12,402 @@ const INTRO = {
   disclaimer: 'Jawabanmu adalah gambaran dirimu saat ini untuk membantumu berpikir. Ini bukan tes, bukan diagnosis, dan bukan keputusan akhir tentang kariermu.'
 };
 
+const personaIcon = body => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+
+const PERSONAS = {
+  a: {
+    code: 'a',
+    name: 'Si Praktis',
+    color: '#1556c0',
+    desc: 'Kamu suka bekerja dengan tangan, alat, atau benda nyata. Kamu hebat dalam menyelesaikan masalah praktis.',
+    advice: 'Coba eksplorasi bidang teknik, otomotif, atau keterampilan vokasi.',
+    ico: personaIcon('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-5.6 5.6a1.5 1.5 0 0 0 2.1 2.1l5.6-5.6a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.1-2.1z"/>')
+  },
+  b: {
+    code: 'b',
+    name: 'Si Peneliti',
+    color: '#0e7490',
+    desc: 'Kamu punya rasa ingin tahu yang tinggi dan suka menganalisis.',
+    advice: 'Coba eksplorasi bidang sains, kesehatan, riset, atau IT.',
+    ico: personaIcon('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4"/>')
+  },
+  c: {
+    code: 'c',
+    name: 'Sang Pencipta',
+    color: '#7c3aed',
+    desc: 'Kamu penuh imajinasi dan senang mengekspresikan diri.',
+    advice: 'Coba eksplorasi bidang seni, desain, media, atau periklanan.',
+    ico: personaIcon('<path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.6 7.6"/><circle cx="11" cy="11" r="1.5"/>')
+  },
+  d: {
+    code: 'd',
+    name: 'Si Penolong',
+    color: '#15803d',
+    desc: 'Kamu pandai bergaul dan peduli dengan orang lain.',
+    advice: 'Coba eksplorasi bidang pendidikan, psikologi, kesehatan, atau pekerja sosial.',
+    ico: personaIcon('<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.5c2.6.3 4.5 1.9 4.5 4.5"/>')
+  },
+  e: {
+    code: 'e',
+    name: 'Si Pemimpin',
+    color: '#b45309',
+    desc: 'Kamu berani mengambil risiko dan suka memimpin.',
+    advice: 'Coba eksplorasi bidang bisnis, manajemen, hukum, atau wirausaha.',
+    ico: personaIcon('<path d="M3 17l6-6 4 4 8-8"/><path d="M16 7h5v5"/>')
+  },
+  f: {
+    code: 'f',
+    name: 'Si Teratur',
+    color: '#1d4ed8',
+    desc: 'Kamu teliti, rapi, dan suka data.',
+    advice: 'Coba eksplorasi bidang akuntansi, administrasi, keuangan, atau data analis.',
+    ico: personaIcon('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 11h6M9 15h4"/>')
+  }
+};
+
 const QUESTIONNAIRE = {
-  title: 'Kuesioner Pengenalan Diri',
-  head: 'Kenali Dirimu Terlebih Dahulu',
-  html: '<p>Sebelum menentukan pilihan karier, penting bagi kamu untuk mengenali diri sendiri.</p><p>Setiap orang memiliki minat, kemampuan, dan kelebihan yang berbeda. Dengan mengenali hal tersebut, kamu akan lebih mudah memahami bidang yang sesuai dengan dirimu.</p><p>Melalui kuesioner ini, kamu akan diajak untuk mengenali beberapa hal tentang dirimu sendiri. <b>Silakan isi kuesioner dengan jujur sesuai keadaanmu.</b></p>',
+  title: 'Kuesioner Awal (Peta Diriku)',
+  head: 'Peta Diriku',
+  html: '<p>Sebelum masuk ke Unit 1, mari memetakan kondisi awal dirimu.</p><p>Jawablah setiap pertanyaan berikut dengan jujur sesuai keadaanmu saat ini agar kamu lebih mudah memahami gaya dirimu.</p>',
   fields: [
-    { k: 'minat', l: 'Minat: tiga hal yang paling kamu sukai', t: 'area' },
-    { k: 'bakat', l: 'Bakat: kemampuan yang kamu miliki dan ingin terus kamu kembangkan', t: 'area' },
-    { k: 'kemampuan', l: 'Kemampuan: hal-hal yang dapat kamu lakukan dengan baik', t: 'area' },
-    { k: 'kelebihan', l: 'Kelebihan: sisi positif yang menjadi kekuatan dalam dirimu', t: 'area' },
-    { k: 'cita', l: 'Cita-cita atau pekerjaan yang saat ini kamu pikirkan (boleh tulis "belum tahu")', t: 'text' },
-    { k: 'lanjut', l: 'Setelah sekolah, kamu cenderung memilih', t: 'select', o: ['Perguruan tinggi', 'Pendidikan vokasi atau politeknik', 'Pendidikan dan pelatihan keterampilan', 'Langsung bekerja', 'Belum tahu'] },
-    { k: 'dukung', l: 'Orang yang paling mendukung cita-citamu', t: 'text' },
-    { k: 's1', l: 'Aku tahu hal-hal yang aku sukai.', t: 'scale' },
-    { k: 's2', l: 'Aku tahu kemampuan yang aku miliki.', t: 'scale' },
-    { k: 's3', l: 'Aku mengenal berbagai pilihan pekerjaan.', t: 'scale' },
-    { k: 's4', l: 'Aku tahu pendidikan yang bisa ditempuh setelah sekolah.', t: 'scale' },
-    { k: 's5', l: 'Aku sudah punya rencana langkah menuju cita-citaku.', t: 'scale' }
+    {
+      k: 'pg1',
+      sec: 'pg',
+      t: 'radio',
+      l: '1. Kalau kamu punya waktu luang satu hari penuh tanpa tugas sekolah, kegiatan apa yang paling bikin kamu semangat?',
+      o: [
+        { v: 'a', l: 'Membongkar, memperbaiki, atau merakit sesuatu (sepeda, komputer, alat).' },
+        { v: 'b', l: 'Membaca artikel unik, menonton video sains, atau mencari tahu "mengapa" sesuatu terjadi.' },
+        { v: 'c', l: 'Menggambar, mendesain, menulis cerita, atau bikin konten video.' },
+        { v: 'd', l: 'Mengobrol seru, menghibur teman, atau ikut kegiatan sosial/relawan.' },
+        { v: 'e', l: 'Jualan online kecil-kecilan, atau memimpin rapat di kelas/organisasi.' },
+        { v: 'f', l: 'Merapikan catatan, menyusun jadwal mingguan, atau mengatur uang tabungan.' }
+      ]
+    },
+    {
+      k: 'pg2',
+      sec: 'pg',
+      t: 'radio',
+      l: '2. Saat ini, seberapa yakin kamu dengan arah masa depanmu?',
+      o: [
+        { v: 'a', l: 'Masih bingung banget, belum ada bayangan.' },
+        { v: 'b', l: 'Punya beberapa ide, tapi masih suka berubah-ubah.' },
+        { v: 'c', l: 'Cukup yakin, tapi masih bingung cara mulainya.' },
+        { v: 'd', l: 'Sudah yakin dan sudah mulai menyusun rencana.' }
+      ]
+    },
+    {
+      k: 'kelebihan',
+      sec: 'esai',
+      t: 'area',
+      l: 'Kelebihanku: Sebutkan 1 hal yang paling kamu banggakan dari dirimu!',
+      p: 'Misal: "Aku gampang bergaul", "Aku teliti"'
+    },
+    {
+      k: 'orang_terdekat',
+      sec: 'esai',
+      t: 'area',
+      l: 'Orang Terdekatku: Siapa orang yang paling sering kamu ajak diskusi tentang masa depan? Mengapa kamu nyaman bercerita dengan dia?'
+    }
   ]
 };
 
 const REFLECTION = {
-  title: 'Refleksi dan Evaluasi',
-  head: 'Seberapa Jauh Aku Mengenal Diriku?',
-  html: '<p><b>Selamat! Kamu sudah mempelajari lima unit dalam KOMPAK.</b> Sekarang, mari lihat kembali hal-hal yang sudah kamu pelajari.</p><p>Melalui refleksi ini, kamu dapat mengetahui pemahamanmu tentang potensi diri, pilihan karier, dan rencana masa depan. Jawablah pertanyaan yang tersedia dengan jujur sesuai pemahaman dan pengalamanmu.</p>',
+  title: 'Refleksi Akhir',
+  head: 'Refleksi Akhir Perjalananmu',
+  html: '<p><b>Selamat! Kamu sudah mempelajari lima unit dalam KOMPAK.</b> Sekarang, mari lihat kembali hal-hal yang sudah kamu pelajari.</p><p>Jawablah pernyataan dan pertanyaan berikut dengan jujur. Setelah kamu menekan tombol <b>Kirim refleksi</b>, halaman hasil otomatis akan menampilkan persona gaya dirimu dan peta mimpimu.</p>',
   fields: [
-    { k: 's1', l: 'Aku lebih mengenal minat, bakat, dan kemampuanku.', t: 'scale' },
-    { k: 's2', l: 'Aku lebih mengenal pilihan pekerjaan dan pendidikan lanjutan.', t: 'scale' },
-    { k: 's3', l: 'Aku memahami pengaruh lingkungan terhadap pilihan karier.', t: 'scale' },
-    { k: 's4', l: 'Aku bisa mempertimbangkan pilihan karier sesuai kemampuanku.', t: 'scale' },
-    { k: 's5', l: 'Aku mampu menyusun langkah sederhana menuju cita-citaku.', t: 'scale' },
-    { k: 'baru', l: 'Hal baru apa yang kamu pelajari tentang dirimu?', t: 'area' },
-    { k: 'pilihan', l: 'Pilihan karier atau pendidikan apa yang kini kamu pertimbangkan, dan mengapa?', t: 'area' },
-    { k: 'langkah', l: 'Langkah kecil apa yang akan kamu lakukan dalam waktu dekat?', t: 'area' }
+    { k: 's1', sec: 'scale', t: 'scale', l: '1. Setelah membaca materi, aku jadi tahu apa saja minat dan bakatku.' },
+    { k: 's2', sec: 'scale', t: 'scale', l: '2. Aku paham bedanya kuliah di Universitas dan Politeknik.' },
+    { k: 's3', sec: 'scale', t: 'scale', l: '3. Aku sadar memilih karier tidak boleh ikut-ikutan teman.' },
+    { k: 's4', sec: 'scale', t: 'scale', l: '4. Aku sudah mulai berdiskusi dengan orang tua/guru tentang masa depanku.' },
+    { k: 'hal_baru', sec: 'esai', t: 'area', l: 'Hal Baru: Apa hal paling berkesan atau membuka matamu tentang dirimu sendiri setelah membaca semua materi ini?' },
+    { k: 'komitmen', sec: 'esai', t: 'area', l: 'Komitmenku: Apakah pilihan kariermu berubah, atau justru semakin mantap? Jelaskan alasannya!' }
   ],
-  closing: '<h3>Masa Depan Dimulai dari Dirimu</h3><p>Setiap orang memiliki potensi, kemampuan, dan kesempatan untuk meraih masa depan yang diinginkan.</p><p>Kamu tidak harus langsung mengetahui semua jawaban tentang masa depanmu. Hal terpenting adalah terus belajar, mengenali diri, dan berani mencoba hal-hal baru.</p><p>Ingatlah bahwa setiap langkah kecil yang kamu lakukan hari ini dapat menjadi bagian dari perjalanan menuju cita-citamu.</p><p><b>Kenali dirimu, tentukan tujuanmu, dan mulailah melangkah!</b> Terima kasih telah menggunakan KOMPAK.</p>'
+  closingNote: 'Ingat, pilihan karier itu bukan garis lurus. Kamu boleh berubah pikiran nanti, dan itu tidak apa-apa. Jika kamu butuh teman diskusi, jangan ragu untuk menemui Guru BK di sekolah. Kamu tidak sendirian!'
 };
 
 const UNITS = [
-  { n: 1, t: 'Kenali Potensi Diriku', d: 'Mengenal minat, bakat, kelebihan, dan kemampuan diri.',
-    html: `<h3>Apa Itu Potensi Diri?</h3><p>Setiap orang memiliki kemampuan dan kelebihan yang berbeda-beda. Ada yang pandai berbicara, menggambar, berhitung, berolahraga, atau membantu orang lain.</p><p>Kemampuan dan kelebihan tersebut merupakan bagian dari potensi diri yang perlu kita kenali dan kembangkan.</p>
-<h3>Mengapa Penting Mengenali Potensi Diri?</h3><p>Dengan mengenali potensi diri, kamu bisa mengetahui bidang yang sesuai dengan kemampuan dan kesukaanmu. Hal ini juga dapat membantumu menentukan pilihan pendidikan dan pekerjaan di masa depan.</p>
-${tip('Contoh:', 'Jika kamu senang berbicara di depan banyak orang, kamu bisa mengembangkan kemampuan komunikasi. Kemampuan tersebut dapat berguna dalam berbagai bidang pekerjaan, seperti guru, presenter, atau pembawa acara.')}
-<h3>Apa Saja yang Perlu Kita Kenali?</h3>${li(['<b>Minat:</b> Hal yang kamu sukai dan membuatmu tertarik untuk melakukannya.', '<b>Bakat:</b> Kemampuan yang kamu miliki dan dapat terus dikembangkan.', '<b>Kemampuan:</b> Hal-hal yang dapat kamu lakukan dengan baik.', '<b>Kelebihan:</b> Sisi positif yang menjadi kekuatan dalam dirimu.'])}`,
-    act: { intro: 'Coba pikirkan tiga hal yang paling kamu sukai dan tiga kemampuan yang menurutmu menjadi kelebihanmu.', fields: [{ k: 'suka', l: 'Tiga hal yang paling aku sukai', t: 'area' }, { k: 'mampu', l: 'Tiga kemampuan yang menjadi kelebihanku', t: 'area' }] } },
-  { n: 2, t: 'Jelajah Dunia Kerja dan Studi', d: 'Mengenal berbagai pekerjaan dan pilihan pendidikan lanjutan.',
-    html: `<h3>Mengenal Dunia Kerja dan Pendidikan</h3><p>Setelah mengenali potensi diri, sekarang saatnya kamu mengenal berbagai pilihan pekerjaan dan pendidikan.</p><p>Ada banyak pekerjaan yang bisa kamu pilih. Setiap pekerjaan memiliki tugas, kemampuan, dan tanggung jawab yang berbeda.</p>
-<h3>Contoh Bidang Pekerjaan</h3>${li(['<b>Pendidikan:</b> Guru dan dosen.', '<b>Kesehatan:</b> Dokter dan perawat.', '<b>Teknologi:</b> Programmer dan desainer.', '<b>Bisnis:</b> Pengusaha dan akuntan.', '<b>Sosial:</b> Konselor dan pekerja sosial.'])}
-<h3>Mengenal Pilihan Pendidikan Lanjutan</h3><p>Setelah menyelesaikan sekolah, kamu memiliki beberapa pilihan untuk melanjutkan pendidikan, seperti:</p>${li(['Perguruan tinggi.', 'Pendidikan vokasi atau politeknik.', 'Pendidikan dan pelatihan keterampilan.'])}<p>Setiap pilihan memiliki keunggulan masing-masing. Kamu perlu mencari informasi agar bisa menentukan pilihan yang sesuai dengan tujuanmu.</p>
-<h3>Hal yang Perlu Dipertimbangkan</h3><p>Ketika memilih pekerjaan atau pendidikan, perhatikan minat, kemampuan, peluang, dan tujuan masa depanmu.</p>`,
-    act: { intro: 'Pilih satu bidang pekerjaan dan satu pilihan pendidikan lanjutan yang menarik bagimu.', fields: [{ k: 'kerja', l: 'Bidang pekerjaan yang ingin aku ketahui lebih jauh, dan alasannya', t: 'area' }, { k: 'studi', l: 'Pilihan pendidikan lanjutan yang menarik bagiku, dan alasannya', t: 'area' }] } },
-  { n: 3, t: 'Aku, Harapan, dan Lingkunganku', d: 'Memahami cita-cita, harapan, serta dukungan lingkungan.',
-    html: `<h3>Apa Hubungan Cita-Cita dan Lingkungan?</h3><p>Setiap orang memiliki harapan dan cita-cita yang berbeda. Ada yang ingin menjadi guru, dokter, pengusaha, polisi, atau memiliki pekerjaan lainnya.</p><p>Dalam menentukan cita-cita, lingkungan juga dapat memberikan pengaruh.</p>
-<h3>Lingkungan yang Memengaruhi Pilihan Karier</h3>${li(['<b>Keluarga:</b> Orang tua dan anggota keluarga dapat memberikan dukungan serta saran.', '<b>Teman:</b> Teman dapat memberikan pengalaman dan informasi tentang berbagai pilihan karier.', '<b>Sekolah:</b> Guru dapat membantu memberikan arahan dan informasi mengenai pendidikan serta pekerjaan.', '<b>Masyarakat:</b> Lingkungan sekitar dapat memperkenalkan berbagai jenis pekerjaan.'])}
-<h3>Mengapa Dukungan Lingkungan Penting?</h3><p>Dukungan dari orang sekitar dapat memberikan semangat dan membantu kita ketika menghadapi kesulitan. Namun, pilihan karier tetap perlu disesuaikan dengan minat dan kemampuan diri sendiri.</p>`,
-    act: { intro: 'Coba pikirkan siapa orang yang paling mendukung cita-citamu dan apa alasan kamu memilih cita-cita tersebut.', fields: [{ k: 'dukung', l: 'Orang yang paling mendukung cita-citaku', t: 'area' }, { k: 'alasan', l: 'Alasanku memilih cita-cita tersebut', t: 'area' }] } },
-  { n: 4, t: 'Pilih dengan Pertimbangan', d: 'Belajar menentukan pilihan karier berdasarkan kemampuan dan keadaan diri.',
-    html: `<h3>Bagaimana Menentukan Pilihan Karier?</h3><p>Menentukan pilihan karier bukan hanya tentang memilih pekerjaan yang terlihat menarik. Kamu juga perlu mempertimbangkan apakah pekerjaan tersebut sesuai dengan minat, kemampuan, dan tujuanmu.</p><p>Setelah itu, pelajari pendidikan dan kemampuan yang dibutuhkan untuk menjalani pekerjaan tersebut.</p>
-<h3>Hal yang Perlu Dipertimbangkan</h3>${li(['<b>Minat:</b> Apakah pekerjaan tersebut sesuai dengan hal yang kamu sukai?', '<b>Kemampuan:</b> Apakah kamu memiliki kemampuan yang dibutuhkan?', '<b>Peluang:</b> Apakah tersedia kesempatan untuk mengembangkan diri di bidang tersebut?', '<b>Kondisi diri:</b> Apakah pilihan tersebut sesuai dengan keadaan dan kemampuanmu?'])}
-${tip('Contoh:', 'Kamu memiliki minat dalam bidang kesehatan dan senang membantu orang lain. Kamu bisa mencari informasi mengenai profesi perawat, dokter, atau tenaga kesehatan lainnya.')}
-${tip('Ingat!', 'Jangan memilih karier hanya karena mengikuti pilihan teman. Kenali dirimu dan pertimbangkan pilihan yang paling sesuai dengan keadaanmu.')}`,
-    act: { intro: 'Pilih satu karier yang sedang kamu pertimbangkan, lalu jawab empat pertanyaan pertimbangan.', fields: [{ k: 'karier', l: 'Karier yang aku pertimbangkan', t: 'text' }, { k: 'minat', l: 'Minat: apakah sesuai dengan hal yang aku sukai?', t: 'area' }, { k: 'kemampuan', l: 'Kemampuan: apakah aku memiliki kemampuan yang dibutuhkan?', t: 'area' }, { k: 'peluang', l: 'Peluang: apakah ada kesempatan untuk berkembang di bidang ini?', t: 'area' }, { k: 'kondisi', l: 'Kondisi diri: apakah sesuai dengan keadaan dan kemampuanku?', t: 'area' }] } },
-  { n: 5, t: 'Peta Langkahku', d: 'Menyusun rencana sederhana untuk mencapai cita-cita.',
-    html: `<h3>Menyusun Rencana Masa Depan</h3><p>Setelah mengenali diri dan mengetahui berbagai pilihan karier, sekarang saatnya kamu menyusun langkah untuk mencapai cita-cita.</p><p>Memiliki cita-cita saja belum cukup. Kamu juga perlu memiliki rencana dan berusaha mewujudkannya.</p>
-<h3>Langkah Menyusun Rencana Karier</h3><ol><li><b>Tentukan Tujuan:</b> Tentukan pekerjaan atau pendidikan yang ingin kamu capai.</li><li><b>Kenali Persiapan:</b> Cari tahu kemampuan dan pendidikan yang dibutuhkan.</li><li><b>Mulai Bertindak:</b> Belajar dengan tekun dan mengikuti kegiatan yang dapat mengembangkan kemampuanmu.</li><li><b>Evaluasi Diri:</b> Periksa kembali perkembangan dan hal-hal yang masih perlu diperbaiki.</li></ol>
-${tip('Contoh:', 'Jika kamu ingin menjadi seorang guru, kamu bisa mulai dengan meningkatkan kemampuan berkomunikasi, belajar dengan rajin, dan mencari informasi mengenai pendidikan yang perlu ditempuh.')}
-${tip('Pesan untukmu:', 'Tidak perlu takut memiliki cita-cita yang besar. Mulailah dari langkah kecil dan lakukan secara konsisten.')}`,
-    act: { intro: 'Susun rencana sederhanamu mengikuti empat langkah di atas.', fields: [{ k: 'tujuan', l: '1. Tujuanku (pekerjaan atau pendidikan yang ingin kucapai)', t: 'area' }, { k: 'persiapan', l: '2. Kemampuan dan pendidikan yang perlu kupersiapkan', t: 'area' }, { k: 'tindakan', l: '3. Hal yang akan mulai kulakukan', t: 'area' }, { k: 'evaluasi', l: '4. Cara aku memeriksa perkembanganku', t: 'area' }] } }
+  {
+    n: 1,
+    t: 'Kenali Potensi Diriku',
+    d: 'Mengenal minat, bakat, kemampuan, dan kelebihan diri.',
+    html: `<p>Setiap orang punya keunikan. Ada yang pandai berbicara, menggambar, berhitung, atau membantu orang lain. Ini disebut <b>potensi diri</b>.</p>
+<p>Ada 4 hal penting yang perlu kamu kenali:</p>
+${li(['<b>Minat:</b> Hal yang disukai.', '<b>Bakat:</b> Kemampuan bawaan yang bisa dilatih.', '<b>Kemampuan:</b> Hal yang bisa dilakukan dengan baik.', '<b>Kelebihan:</b> Sisi positif dalam dirimu.'])}
+<p>Mengenali potensi membantumu memilih masa depan yang tidak membosankan.</p>`,
+    act: {
+      intro: 'Jawab dua pertanyaan pemahaman berikut, lalu lengkapi refleksi singkat tentang dirimu.',
+      fields: [
+        {
+          k: 'pg1',
+          sec: 'pg',
+          t: 'radio',
+          ans: 'b',
+          exp: 'Suka memecahkan teka-teki dan menganalisis data cocok dengan profesi peneliti, dokter, atau programmer.',
+          l: '1. Jika kamu sangat suka memecahkan teka-teki, menganalisis data, dan mencari tahu "mengapa" sesuatu terjadi, profesi apa yang paling cocok?',
+          o: [
+            { v: 'a', l: 'Teknisi mesin atau atlet.' },
+            { v: 'b', l: 'Peneliti, dokter, atau programmer.' },
+            { v: 'c', l: 'Desainer, penulis, atau seniman.' },
+            { v: 'd', l: 'Guru atau pekerja sosial.' }
+          ]
+        },
+        {
+          k: 'pg2',
+          sec: 'pg',
+          t: 'radio',
+          ans: 'a',
+          exp: 'Minat adalah hal yang disukai, sedangkan bakat adalah kemampuan yang bisa terus dikembangkan.',
+          l: '2. Berdasarkan materi, apa perbedaan "Minat" dan "Bakat"?',
+          o: [
+            { v: 'a', l: 'Minat itu hal yang disukai, bakat itu kemampuan yang bisa dikembangkan.' },
+            { v: 'b', l: 'Minat bawaan lahir, bakat harus dipelajari.' },
+            { v: 'c', l: 'Minat hanya hobi, bakat selalu soal pelajaran sekolah.' },
+            { v: 'd', l: 'Tidak ada bedanya.' }
+          ]
+        },
+        {
+          k: 'sisi_terbaik',
+          sec: 'esai',
+          t: 'area',
+          l: 'Sisi Terbaikku: Tuliskan 3 hal yang paling kamu sukai, dan 3 kemampuan/kelebihan yang paling menonjol dari dirimu!'
+        },
+        {
+          k: 'rencana_kembang',
+          sec: 'esai',
+          t: 'area',
+          l: 'Rencana Pengembangan: Bagaimana caramu melatih kemampuan tersebut agar makin jago dan berguna untuk masa depanmu?'
+        }
+      ]
+    }
+  },
+  {
+    n: 2,
+    t: 'Jelajah Dunia Kerja dan Studi',
+    d: 'Mengenal jalur pendidikan lanjutan dan berbagai bidang pekerjaan.',
+    html: `<p>Setelah lulus SMA, kamu punya banyak pilihan jalur masa depan:</p>
+${li(['<b>Perguruan Tinggi:</b> Banyak teori dan riset (gelar S1).', '<b>Politeknik / Vokasi:</b> Banyak praktik langsung (gelar D3/D4).', '<b>Langsung kerja atau kursus keterampilan.</b>'])}
+<p>Setiap bidang pekerjaan (Kesehatan, Teknologi, Bisnis, Seni, dan lainnya) butuh keahlian khusus. Kuncinya: jangan malas mencari informasi, jangan cuma ikut-ikutan teman.</p>`,
+    act: {
+      intro: 'Jawab dua pertanyaan pemahaman berikut, lalu lakukan riset mini tentang jurusan atau pekerjaan pilihanmu.',
+      fields: [
+        {
+          k: 'pg1',
+          sec: 'pg',
+          t: 'radio',
+          ans: 'b',
+          exp: 'Universitas (S1) lebih menekankan teori dan riset, sedangkan Politeknik (Vokasi/D4) lebih banyak praktik langsung.',
+          l: '1. Apa perbedaan utama antara kuliah di Universitas (S1) dan Politeknik (Vokasi/D4)?',
+          o: [
+            { v: 'a', l: 'Universitas lebih gampang, Politeknik lebih susah.' },
+            { v: 'b', l: 'Universitas banyak teori/riset, Politeknik banyak praktik langsung.' },
+            { v: 'c', l: 'Universitas hanya untuk orang kaya.' },
+            { v: 'd', l: 'Tidak ada bedanya sama sekali.' }
+          ]
+        },
+        {
+          k: 'pg2',
+          sec: 'pg',
+          t: 'radio',
+          ans: 'c',
+          exp: 'Sumber paling akurat adalah artikel resmi atau bertanya langsung kepada praktisi profesi tersebut.',
+          l: '2. Kamu penasaran dengan profesi "Arsitek". Cara paling tepat mencari tahu seluk-beluknya adalah...',
+          o: [
+            { v: 'a', l: 'Menebak-nebak dari Instagram.' },
+            { v: 'b', l: 'Bertanya ke teman sekelas.' },
+            { v: 'c', l: 'Mencari artikel resmi atau mewawancarai arsitek sungguhan.' },
+            { v: 'd', l: 'Menunggu sampai lulus.' }
+          ]
+        },
+        {
+          k: 'riset_mini',
+          sec: 'esai',
+          t: 'area',
+          l: 'Riset Mini: Pilih 1 pekerjaan atau jurusan yang bikin kamu penasaran. Kemampuan atau mata pelajaran apa yang harus kamu kuasai untuk masuk ke sana?'
+        },
+        {
+          k: 'pilihan_jalur',
+          sec: 'esai',
+          t: 'area',
+          l: 'Pilihan Jalur: Kamu lebih tertarik kuliah (S1), vokasi, atau langsung kerja? Kenapa?'
+        }
+      ]
+    }
+  },
+  {
+    n: 3,
+    t: 'Aku, Harapan, dan Lingkunganku',
+    d: 'Memahami peran dukungan lingkungan sambil tetap menghargai minat sendiri.',
+    html: `<p>Cita-cita kita sering dipengaruhi lingkungan. <b>Keluarga</b> memberi saran dan dukungan, <b>teman</b> memberi pengalaman, <b>guru</b> memberi arahan, dan <b>masyarakat</b> memperkenalkan berbagai profesi.</p>
+<p>Dukungan orang sekitar sangat penting saat kita menghadapi kesulitan. Namun, pilihan karier tetap harus disesuaikan dengan minat dan kemampuan diri sendiri, bukan hanya menuruti orang lain.</p>`,
+    act: {
+      intro: 'Jawab dua pertanyaan pemahaman berikut, lalu ceritakan dukungan lingkungan dan alasan cita-citamu.',
+      fields: [
+        {
+          k: 'pg1',
+          sec: 'pg',
+          t: 'radio',
+          ans: 'c',
+          exp: 'Berdiskusi baik-baik dengan menunjukkan karya dan prospek kerja membantu orang tua memahami pilihanmu.',
+          l: '1. Kamu ingin jadi Desainer Grafis, tapi orang tuamu bersikeras kamu harus jadi Dokter. Sikap terbaikmu adalah...',
+          o: [
+            { v: 'a', l: 'Menuruti saja agar tidak dimarahi, padahal tidak suka.' },
+            { v: 'b', l: 'Melawan orang tua dan mendaftar desain diam-diam.' },
+            { v: 'c', l: 'Berdiskusi baik-baik, menunjukkan hasil karyamu, dan menjelaskan prospek kerjanya.' },
+            { v: 'd', l: 'Menyerah dan tidak kuliah.' }
+          ]
+        },
+        {
+          k: 'pg2',
+          sec: 'pg',
+          t: 'radio',
+          ans: 'b',
+          exp: 'Dukungan orang terdekat memberi semangat dan bantuan ketika kamu menghadapi kesulitan.',
+          l: '2. Apa pengaruh positif kalau orang terdekat mendukung pilihan kariermu?',
+          o: [
+            { v: 'a', l: 'Bikin malas belajar.' },
+            { v: 'b', l: 'Memberi semangat dan bantuan saat kesulitan.' },
+            { v: 'c', l: 'Bikin nggak perlu mikir.' },
+            { v: 'd', l: 'Nggak ada pengaruhnya.' }
+          ]
+        },
+        {
+          k: 'peta_dukungan',
+          sec: 'esai',
+          t: 'area',
+          l: 'Peta Dukungan: Ceritakan satu orang yang paling mendukung impianmu. Bagaimana bentuk dukungannya?'
+        },
+        {
+          k: 'cita_citaku',
+          sec: 'esai',
+          t: 'area',
+          l: 'Cita-Citaku: Apa alasan utamamu memilih cita-cita atau jurusan yang sedang kamu pikirkan saat ini?'
+        }
+      ]
+    }
+  },
+  {
+    n: 4,
+    t: 'Pilih dengan Pertimbangan',
+    d: 'Menimbang minat, kemampuan, peluang, dan kondisi diri secara realistis.',
+    html: `<p>Memilih karier tidak boleh asal-asalan atau hanya karena gengsi. Kamu harus mempertimbangkan 4 hal:</p>
+${li(['<b>Minat:</b> Apa yang disukai.', '<b>Kemampuan:</b> Apakah kamu bisa.', '<b>Peluang:</b> Apakah lapangan kerjanya luas.', '<b>Kondisi Diri:</b> Apakah biaya dan keadaannya memungkinkan.'])}
+<p>Jangan memilih hanya karena ikut-ikutan teman!</p>`,
+    act: {
+      intro: 'Jawab dua pertanyaan pemahaman berikut, lalu timbang tantangan dan strategi pilihanmu.',
+      fields: [
+        {
+          k: 'pg1',
+          sec: 'pg',
+          t: 'radio',
+          ans: 'b',
+          exp: 'Mencari alternatif realistis di bidang yang sama sambil memperbaiki nilai adalah langkah paling masuk akal.',
+          l: '1. Kamu ingin masuk Kedokteran, tapi nilai Biologi/Kimia pas-pasan dan biayanya sangat mahal. Langkah paling masuk akal adalah...',
+          o: [
+            { v: 'a', l: 'Tetap memaksa masuk karena gengsi.' },
+            { v: 'b', l: 'Mencari alternatif lain di bidang kesehatan yang lebih terjangkau (misal: Politeknik Keperawatan), sambil memperbaiki nilai.' },
+            { v: 'c', l: 'Menyalahkan keadaan.' },
+            { v: 'd', l: 'Ikut-ikutan teman mendaftar jurusan lain.' }
+          ]
+        },
+        {
+          k: 'pg2',
+          sec: 'pg',
+          t: 'radio',
+          ans: 'b',
+          exp: 'Setiap orang punya minat, kemampuan, dan jalan hidup yang berbeda sehingga pilihan jurusan harus sesuai diri sendiri.',
+          l: '2. Kenapa kita tidak disarankan memilih jurusan hanya karena "ikut-ikutan teman"?',
+          o: [
+            { v: 'a', l: 'Karena teman bisa berubah pikiran.' },
+            { v: 'b', l: 'Karena setiap orang punya minat, kemampuan, dan jalan hidup yang berbeda.' },
+            { v: 'c', l: 'Karena jurusan teman pasti salah.' },
+            { v: 'd', l: 'Karena nanti dijauhi teman.' }
+          ]
+        },
+        {
+          k: 'timbang_pilihan',
+          sec: 'esai',
+          t: 'area',
+          l: 'Timbang Pilihan: Tuliskan 1 karier/jurusan yang sedang kamu pertimbangkan. Sebutkan tantangan terbesarnya (misal: biaya, persaingan), lalu tuliskan strategimu untuk mengatasinya!'
+        }
+      ]
+    }
+  },
+  {
+    n: 5,
+    t: 'Peta Langkahku',
+    d: 'Menyusun target utama dan langkah nyata 30 hari menuju cita-cita.',
+    html: `<p>Cita-cita tanpa rencana hanyalah mimpi. Langkah menyusun rencana karier:</p>
+<ol>
+<li><b>Tentukan Tujuan:</b> Tetapkan karier atau pendidikan yang ingin dicapai.</li>
+<li><b>Kenali Persiapan:</b> Ketahui kemampuan dan pendidikan yang dibutuhkan.</li>
+<li><b>Mulai Bertindak:</b> Belajar tekun dan lakukan aksi nyata.</li>
+<li><b>Evaluasi Diri:</b> Periksa perkembangan secara berkala.</li>
+</ol>
+<p>Tidak perlu takut bercita-cita besar, mulailah dari langkah kecil secara konsisten.</p>`,
+    act: {
+      intro: 'Jawab dua pertanyaan pemahaman berikut, lalu tetapkan target utama dan 3 langkah nyata untuk 30 hari ke depan.',
+      fields: [
+        {
+          k: 'pg1',
+          sec: 'pg',
+          t: 'radio',
+          ans: 'a',
+          exp: 'Langkah paling awal dalam menyusun rencana karier adalah menentukan tujuan akhir yang jelas.',
+          l: '1. Langkah paling awal dalam menyusun rencana karier adalah...',
+          o: [
+            { v: 'a', l: 'Menentukan tujuan akhir yang jelas.' },
+            { v: 'b', l: 'Membeli buku persiapan ujian.' },
+            { v: 'c', l: 'Menunggu waktu yang tepat.' },
+            { v: 'd', l: 'Meniru jalan teman.' }
+          ]
+        },
+        {
+          k: 'pg2',
+          sec: 'pg',
+          t: 'radio',
+          ans: 'b',
+          exp: 'Mulai rajin belajar dan mencoba mengajari teman adalah aksi nyata yang langsung melatih kemampuan mengajar.',
+          l: '2. Contoh tindakan nyata untuk mendukung cita-cita jadi guru adalah...',
+          o: [
+            { v: 'a', l: 'Membeli seragam guru.' },
+            { v: 'b', l: 'Mulai rajin belajar dan mencoba mengajari teman yang kesulitan.' },
+            { v: 'c', l: 'Menonton film tentang guru.' },
+            { v: 'd', l: 'Menunggu sampai lulus.' }
+          ]
+        },
+        {
+          k: 'target_utama',
+          sec: 'esai',
+          t: 'text',
+          l: 'Target Utamamu: Tuliskan 1 cita-cita, pekerjaan, atau jurusan utama yang ingin kamu capai',
+          p: 'Misal: Perawat di Politeknik Kesehatan, Desainer Grafis, atau Teknik Informatika'
+        },
+        {
+          k: 'langkah1',
+          sec: 'esai',
+          t: 'text',
+          l: 'Rencana 30 Hari - Langkah 1 (aksi nyata pertama dalam 1 bulan ke depan)',
+          p: 'Misal: Merangkum materi pelajaran inti 30 menit setiap hari'
+        },
+        {
+          k: 'langkah2',
+          sec: 'esai',
+          t: 'text',
+          l: 'Rencana 30 Hari - Langkah 2 (aksi nyata kedua)',
+          p: 'Misal: Mencari informasi syarat masuk jurusan/kampus incaran'
+        },
+        {
+          k: 'langkah3',
+          sec: 'esai',
+          t: 'text',
+          l: 'Rencana 30 Hari - Langkah 3 (aksi nyata ketiga)',
+          p: 'Misal: Berdiskusi dengan orang tua atau Guru BK tentang rencanaku'
+        }
+      ]
+    }
+  }
 ];
 
 // Ilustrasi beranda (SVG buatan sendiri, warna mengikuti tema biru-putih)

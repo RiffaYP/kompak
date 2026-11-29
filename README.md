@@ -54,18 +54,18 @@ Aplikasi web bimbingan karier interaktif berbasis static web (HTML, CSS, Vanilla
 - **Fitur**:
   - Pembuatan kelas bimbingan, penerbitan kode kelas unik, salin kode, dan hapus kelas.
   - Reset kata sandi Siswa yang berada di kelas bimbingannya (menggunakan NIS).
-  - Pemantauan progres pembelajaran siswa, hasil kuesioner awal, dan evaluasi refleksi akhir.
-  - Grafik perbandingan pemahaman awal dan akhir siswa per aspek.
+  - Pemantauan progres pembelajaran siswa, hasil kuesioner awal (*Peta Diriku*), ketepatan kuis unit, dan evaluasi refleksi akhir.
+  - Grafik distribusi Persona *Gaya Dirimu*, tingkat keyakinan awal, rata-rata refleksi akhir, serta tampilan Kartu Feedback Otomatis dan Peta Mimpimu di detail setiap siswa.
   - Pengiriman dan penghapusan catatan/feedback bimbingan langsung ke halaman profil siswa.
-  - Ekspor rekapitulasi data kelas ke format CSV (kompatibel Excel & Google Sheets).
+  - Ekspor rekapitulasi data kelas (termasuk persona, target utama, skor kuis, dan jawaban lengkap) ke format CSV (kompatibel Excel & Google Sheets).
 
 ### 3. Siswa
 - **Akses**: Pendaftaran dan login mandiri menggunakan NIS (angka) dan kata sandi. Tidak tersedia fitur ganti kata sandi mandiri; jika lupa atau ingin mengganti sandi, siswa menghubungi Guru BK yang mengelola kelasnya.
 - **Fitur**:
   - **Sistem Kunci Kelas**: Siswa yang belum bergabung ke kelas terkunci di tab Profil. Materi unit dan kuesioner terbuka setelah memasukkan kode kelas dari Guru BK.
-  - **Kuesioner Pengenalan Diri**: Menghasilkan skor otomatis (rentang 5-20 poin) dengan 4 kategori kesiapan (*Tahap Awal*, *Perlu Pendalaman*, *Cukup Siap*, *Sangat Siap*).
-  - **5 Unit Pembelajaran**: Pembelajaran bertahap disertai aktivitas reflektif.
-  - **Refleksi & Evaluasi**: Menghasilkan pesan feedback otomatis (judul kategori, skor, narasi, dan perbandingan peningkatan poin dari kuesioner awal) setelah siswa menekan tombol **Kirim refleksi**.
+  - **Kuesioner Awal (*Peta Diriku*)**: Berisi Pilihan Ganda dan Esai untuk memetakan kecenderungan *Persona Gaya Dirimu* (*Si Praktis*, *Si Peneliti*, *Sang Pencipta*, *Si Penolong*, *Si Pemimpin*, atau *Si Teratur*) serta tingkat keyakinan awal.
+  - **5 Unit Pembelajaran**: Materi ringkas per unit disertai Pilihan Ganda pemahaman materi (dengan ulasan ketepatan jawaban) dan Esai reflektif.
+  - **Refleksi Akhir & Halaman Hasil Otomatis**: Terdiri dari 4 pernyataan skala (*Sangat Tidak Setuju* hingga *Sangat Setuju*) dan 2 pertanyaan esai. Setelah menekan tombol **Kirim refleksi**, siswa diarahkan ke Halaman Hasil Feedback Otomatis berisi sapaan personal, Persona *Gaya Dirimu*, kartu *Peta Mimpimu* (Target Utama, Rencana 30 Hari, Hal Baru, dan Komitmen), serta tombol **Cetak / Simpan hasil**.
   - **Catatan Bimbingan**: Menampilkan pesan/feedback yang dikirimkan oleh Guru BK.
 
 ---

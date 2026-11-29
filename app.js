@@ -2,7 +2,7 @@
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const S = { user: null, profile: null, tab: 'profil' };   // sesi
+const S = { user: null, profile: null, tab: 'profil', editRefleksi: false };   // sesi
 let D = { q: null, units: {}, r: null, cls: null, feedbacks: [] }; // data siswa
 let T = { classes: [], sel: null, rows: [], open: null, feedbacks: {} }; // data guru
 let A = { teachers: [], students: [], classes: [] };      // data admin
@@ -21,6 +21,7 @@ const fmtDate = d => {
 
 function resetState() {
   S.tab = 'profil';
+  S.editRefleksi = false;
   formDirty = false;
   D = { q: null, units: {}, r: null, cls: null, feedbacks: [] };
   T = { classes: [], sel: null, rows: [], open: null, feedbacks: {} };
@@ -31,79 +32,116 @@ function setTitle(sub) {
   document.title = sub ? `${sub} - KOMPAK` : 'KOMPAK - Kenali Potensi dan Arah Karier';
 }
 
-// Hitung skor kuesioner awal & kategori range
-function calcKuesionerScore(ans) {
-  if (!ans) return null;
-  const ks = ['s1', 's2', 's3', 's4', 's5'];
-  const vals = ks.map(k => +ans[k]).filter(Boolean);
+// Ambil teks opsi dari definisi field (mendukung radio {v, l}, select, dan scale)
+function getOptionLabel(field, val) {
+  if (val == null || val === '') return '';
+  if (field.t === 'scale') return SCALE[Number(val) - 1] || '';
+  if (field.t === 'radio') {
+    const opt = (field.o || []).find(o => (typeof o === 'string' ? o : o.v) === val);
+    return opt ? (typeof opt === 'string' ? opt : opt.l) : '';
+  }
+  return String(val);
+}
+
+function formatAnswerText(field, val) {
+  if (val == null || val === '') return '-';
+  if (field.t === 'scale') {
+    const lbl = getOptionLabel(field, val);
+    return lbl ? `${lbl} (${val}/4)` : String(val);
+  }
+  if (field.t === 'radio') {
+    const lbl = getOptionLabel(field, val);
+    return lbl ? `${String(val).toUpperCase()}. ${lbl}` : String(val);
+  }
+  return String(val);
+}
+
+// Persona "Gaya Dirimu" berdasarkan PG Fase 1 Soal No. 1 (a-f)
+function getPersona(qAns) {
+  const code = String(qAns?.pg1 || '').toLowerCase();
+  return PERSONAS[code] || null;
+}
+
+// Tingkat keyakinan masa depan berdasarkan PG Fase 1 Soal No. 2
+function getConfidence(qAns) {
+  const code = String(qAns?.pg2 || '').toLowerCase();
+  if (!code) return null;
+  const f = QUESTIONNAIRE.fields.find(x => x.k === 'pg2');
+  const label = f ? getOptionLabel(f, code) : '';
+  return label ? { code, label } : null;
+}
+
+// Normalisasi sumber unit (map {1: row} atau array [{unit, answers}]) ke map per nomor unit
+function normalizeUnitsMap(unitsSource) {
+  if (!unitsSource) return {};
+  if (Array.isArray(unitsSource)) {
+    return Object.fromEntries(unitsSource.map(x => [x.unit, x]));
+  }
+  return unitsSource;
+}
+
+// Hitung pemahaman PG pada satu unit
+function calcUnitQuiz(unitObj, ans) {
+  if (!unitObj || !ans) return null;
+  const quizFields = unitObj.act.fields.filter(f => f.t === 'radio' && f.ans);
+  if (!quizFields.length) return null;
+  const hasAny = quizFields.some(f => ans[f.k]);
+  if (!hasAny) return null;
+  let correct = 0;
+  const items = quizFields.map(f => {
+    const chosen = String(ans[f.k] || '').toLowerCase();
+    const isCorrect = chosen === f.ans;
+    if (isCorrect) correct++;
+    return {
+      label: f.l,
+      chosen,
+      chosenText: getOptionLabel(f, chosen),
+      correctCode: f.ans,
+      correctText: getOptionLabel(f, f.ans),
+      isCorrect,
+      exp: f.exp || ''
+    };
+  });
+  return { correct, total: quizFields.length, items };
+}
+
+// Hitung agregat ketepatan PG Unit 1-5
+function calcAllUnitQuiz(unitsSource) {
+  const uMap = normalizeUnitsMap(unitsSource);
+  let correct = 0, total = 0, answeredUnits = 0;
+  UNITS.forEach(u => {
+    const q = calcUnitQuiz(u, uMap[u.n]?.answers);
+    if (q) {
+      correct += q.correct;
+      total += q.total;
+      answeredUnits++;
+    }
+  });
+  return { correct, total, answeredUnits };
+}
+
+// Hitung ringkasan 4 pernyataan skala Refleksi Akhir (4-16 poin)
+function calcReflectionSummary(rAns) {
+  if (!rAns) return null;
+  const ks = ['s1', 's2', 's3', 's4'];
+  const vals = ks.map(k => +rAns[k]).filter(v => v >= 1 && v <= 4);
   if (vals.length < ks.length) return null;
   const total = vals.reduce((a, b) => a + b, 0);
-  let range = '', desc = '', color = '#1556c0';
-  if (total >= 17) {
-    range = 'Sangat Siap';
-    desc = 'Pemahaman potensi diri dan gambaran karier sudah sangat baik dan matang.';
-    color = '#16a34a';
-  } else if (total >= 13) {
-    range = 'Cukup Siap';
-    desc = 'Sudah mulai mengenali potensi diri, perlu memperdalam informasi karier dan studi lanjutan.';
-    color = '#2563eb';
-  } else if (total >= 9) {
-    range = 'Perlu Pendalaman';
-    desc = 'Masih ragu terhadap minat dan bakat. Pelajari materi unit KOMPAK secara bertahap.';
-    color = '#d97706';
-  } else {
-    range = 'Tahap Awal';
-    desc = 'Baru memulai pengenalan diri. Sangat disarankan berkonsultasi dengan Guru BK.';
-    color = '#dc2626';
-  }
-  return { total, max: 20, pct: Math.round((total / 20) * 100), range, desc, color };
+  const max = ks.length * 4;
+  return { total, max, avg: total / ks.length, pct: Math.round((total / max) * 100) };
 }
 
-// Hitung feedback otomatis hasil evaluasi refleksi
-function calcReflectionFeedback(rAns, qAns) {
-  if (!rAns) return null;
-  const ks = ['s1', 's2', 's3', 's4', 's5'];
-  const rVals = ks.map(k => +rAns[k]).filter(Boolean);
-  if (rVals.length < ks.length) return null;
-  const total = rVals.reduce((a, b) => a + b, 0);
-
-  let delta = 0;
-  let hasQ = false;
-  if (qAns) {
-    const qVals = ks.map(k => +qAns[k]).filter(Boolean);
-    if (qVals.length === ks.length) {
-      hasQ = true;
-      delta = total - qVals.reduce((a, b) => a + b, 0);
-    }
-  }
-
-  let title = '', feedback = '', color = '#1556c0';
-  if (delta > 2) {
-    title = 'Perkembangan sangat positif!';
-    feedback = `Skor pemahamanmu naik ${delta} poin dari awal pembelajaran. Kamu menunjukkan peningkatan pemahaman diri dan wawasan karier yang signifikan setelah mempelajari lima unit KOMPAK. Lanjutkan rencanamu!`;
-    color = '#16a34a';
-  } else if (total >= 17) {
-    title = 'Kesiapan diri sangat baik!';
-    feedback = 'Kamu telah menyelesaikan bimbingan dengan pemahaman yang matang mengenai minat, bakat, serta langkah masa depan. Diskusikan rencana pilihan kariermu bersama Guru BK dan orang tua.';
-    color = '#16a34a';
-  } else if (total >= 13) {
-    title = 'Refleksi diri berkembang';
-    feedback = 'Kamu sudah memiliki fondasi yang baik untuk menentukan pilihan studi dan pekerjaan. Terus asah keterampilan dan jalankan langkah-langkah yang telah kamu rencanakan.';
-    color = '#2563eb';
-  } else {
-    title = 'Perlu pendampingan lanjutan';
-    feedback = 'Mengenal diri adalah proses bertahap. Jangan ragu meminta bantuan dan saran lanjutan dari Guru BK agar kamu semakin mantap menentukan langkah.';
-    color = '#d97706';
-  }
-
-  return { total, max: 20, pct: Math.round((total / 20) * 100), title, feedback, delta, hasQ, color };
-}
-
-function fmtDelta(delta, hasQ) {
-  if (!hasQ) return '';
-  if (delta > 0) return `Naik +${delta} poin`;
-  if (delta < 0) return `Turun ${Math.abs(delta)} poin`;
-  return 'Tetap dari kuesioner awal';
+// Tarik data Peta Mimpimu dari Unit 5 dan Refleksi Akhir (dengan fallback aman)
+function getDreamMap(unitsSource, rAns) {
+  const uMap = normalizeUnitsMap(unitsSource);
+  const u5 = uMap[5]?.answers || {};
+  const u3 = uMap[3]?.answers || {};
+  const u4 = uMap[4]?.answers || {};
+  const target = u5.target_utama || u4.timbang_pilihan || u3.cita_citaku || u5.tujuan || '';
+  const steps = [u5.langkah1, u5.langkah2, u5.langkah3].filter(Boolean);
+  const halBaru = rAns?.hal_baru || rAns?.baru || '';
+  const komitmen = rAns?.komitmen || rAns?.pilihan || '';
+  return { target, steps, halBaru, komitmen };
 }
 
 function toast(m, err) {
@@ -347,18 +385,32 @@ ${footerHtml(false)}`;
 }
 
 // ---------- Formulir generik ----------
+const SEC_TITLES = { pg: 'Pilihan ganda', scale: 'Skala pemahaman diri', esai: 'Esai' };
+
 function formHtml(fs, v = {}) {
+  let lastSec = null;
   return fs.map(f => {
     const val = v[f.k] ?? '', n = 'f_' + f.k;
+    const secHead = f.sec && f.sec !== lastSec ? `<div class="form-sec">${esc(SEC_TITLES[f.sec] || f.sec)}</div>` : '';
+    lastSec = f.sec || lastSec;
     if (f.t === 'scale') {
       const opts = `<div class="scale">${SCALE.map((s, j) => `<label><input type="radio" name="${n}" value="${j + 1}" ${val == j + 1 ? 'checked' : ''}><span>${s}</span></label>`).join('')}</div>`;
-      return `<fieldset class="fld" data-fld="${f.k}" style="border:0;padding:0;margin:0 0 16px"><legend style="font-weight:600;margin-bottom:6px;padding:0">${esc(f.l)}</legend>${opts}</fieldset>`;
+      return `${secHead}<fieldset class="fld" data-fld="${f.k}" style="border:0;padding:0;margin:0 0 16px"><legend style="font-weight:600;margin-bottom:6px;padding:0">${esc(f.l)}</legend>${opts}</fieldset>`;
     }
+    if (f.t === 'radio') {
+      const opts = `<div class="pg-list">${(f.o || []).map(o => {
+        const ov = typeof o === 'string' ? o : o.v;
+        const ol = typeof o === 'string' ? o : o.l;
+        return `<label class="pg-opt"><input type="radio" name="${n}" value="${esc(ov)}" ${val === ov ? 'checked' : ''}><span class="pg-key">${esc(ov.toUpperCase())}</span><span class="pg-txt">${esc(ol)}</span></label>`;
+      }).join('')}</div>`;
+      return `${secHead}<fieldset class="fld" data-fld="${f.k}" style="border:0;padding:0;margin:0 0 16px"><legend style="font-weight:600;margin-bottom:6px;padding:0">${esc(f.l)}</legend>${opts}</fieldset>`;
+    }
+    const ph = f.p ? ` placeholder="${esc(f.p)}"` : '';
     let i;
-    if (f.t === 'area') i = `<textarea id="${n}" name="${n}" rows="3">${esc(val)}</textarea>`;
-    else if (f.t === 'text') i = `<input id="${n}" name="${n}" value="${esc(val)}">`;
+    if (f.t === 'area') i = `<textarea id="${n}" name="${n}" rows="3"${ph}>${esc(val)}</textarea>`;
+    else if (f.t === 'text') i = `<input id="${n}" name="${n}" value="${esc(val)}"${ph}>`;
     else i = `<select id="${n}" name="${n}"><option value="">Pilih...</option>${f.o.map(o => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
-    return `<div class="fld" data-fld="${f.k}"><label for="${n}">${esc(f.l)}</label>${i}</div>`;
+    return `${secHead}<div class="fld" data-fld="${f.k}"><label for="${n}">${esc(f.l)}</label>${i}</div>`;
   }).join('');
 }
 
@@ -369,8 +421,9 @@ function clearFieldErr(fld) {
   fld.querySelectorAll('[aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
 }
 
-function bindForm(fs, onSave) {
+function bindForm(fs, onSave, opts = {}) {
   const form = document.getElementById('sf');
+  if (!form) return;
   const clearHandler = e => {
     formDirty = true;
     clearFieldErr(e.target.closest('.fld'));
@@ -384,7 +437,8 @@ function bindForm(fs, onSave) {
     const a = {};
     const missing = [];
     for (const f of fs) {
-      const el = form.querySelector(`[name=f_${f.k}]${f.t === 'scale' ? ':checked' : ''}`);
+      const checked = f.t === 'scale' || f.t === 'radio';
+      const el = form.querySelector(`[name=f_${f.k}]${checked ? ':checked' : ''}`);
       a[f.k] = el ? el.value.trim() : '';
       if (!a[f.k]) missing.push(f);
     }
@@ -414,6 +468,7 @@ function bindForm(fs, onSave) {
     try {
       await onSave(a);
       formDirty = false;
+      if (opts.afterSave) opts.afterSave(a);
       toast('Tersimpan. Terima kasih!');
       await loadD();
       renderStudent();
@@ -427,7 +482,72 @@ function bindForm(fs, onSave) {
 }
 
 const upsert = async (table, row, key) => { const { error } = await sb.from(table).upsert({ ...row, updated_at: new Date().toISOString() }, { onConflict: key }); if (error) throw error; };
-const answersHtml = (fs, a) => a ? fs.map(f => `<div class="ans"><b>${esc(f.l)}</b><span>${f.t === 'scale' ? esc(SCALE[a[f.k] - 1] || '-') : esc(a[f.k] || '-')}</span></div>`).join('') : '<p class="mu">Belum diisi.</p>';
+
+function answersHtml(fs, a, showQuizCheck = false) {
+  if (!a) return '<p class="mu">Belum diisi.</p>';
+  const hasKnownKey = fs.some(f => a[f.k] != null && a[f.k] !== '');
+  if (!hasKnownKey) {
+    const entries = Object.entries(a).filter(([, v]) => v != null && v !== '');
+    if (!entries.length) return '<p class="mu">Belum diisi.</p>';
+    return `<p class="mu" style="font-size:.86rem;margin:4px 0 8px">Tersimpan dalam format kuesioner versi sebelumnya:</p>${entries.map(([k, v]) => `<div class="ans"><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join('')}`;
+  }
+  return fs.map(f => {
+    const raw = a[f.k];
+    const txt = formatAnswerText(f, raw);
+    let badge = '';
+    if (showQuizCheck && f.t === 'radio' && f.ans && raw) {
+      const ok = String(raw).toLowerCase() === f.ans;
+      badge = ok ? ' <span class="st-ok">(Tepat)</span>' : ' <span class="st-warn">(Kurang tepat)</span>';
+    }
+    return `<div class="ans"><b>${esc(f.l)}</b><span>${esc(txt)}${badge}</span></div>`;
+  }).join('');
+}
+
+function unitQuizReviewHtml(quiz) {
+  if (!quiz) return '';
+  const allOk = quiz.correct === quiz.total;
+  const ac = allOk ? '#16a34a' : '#d97706';
+  const items = quiz.items.map((it, idx) => `<li class="quiz-item"><div class="quiz-item-head"><b>Soal ${idx + 1}</b><span class="${it.isCorrect ? 'st-ok' : 'st-warn'}">${it.isCorrect ? 'Tepat' : `Kurang tepat (jawaban: ${it.correctCode.toUpperCase()})`}</span></div>${it.exp ? `<p class="mu" style="margin:4px 0 0;font-size:.86rem">${esc(it.exp)}</p>` : ''}</li>`).join('');
+  return `<div class="score-card" style="--ac:${ac}"><span class="kicker">Pemahaman materi pilihan ganda</span><h3 style="margin:0 0 4px">${quiz.correct} dari ${quiz.total} jawaban tepat</h3><ul class="quiz-rev">${items}</ul></div>`;
+}
+
+function resultViewHtml(studentName, qAns, unitsSource, rAns, opts = {}) {
+  const forTeacher = !!opts.forTeacher;
+  const persona = getPersona(qAns);
+  const conf = getConfidence(qAns);
+  const quizAgg = calcAllUnitQuiz(unitsSource);
+  const rSum = calcReflectionSummary(rAns);
+  const dream = getDreamMap(unitsSource, rAns);
+
+  const heroCard = forTeacher
+    ? ''
+    : `<div class="card"><span class="tag">Hasil otomatis KOMPAK</span><h2 style="margin-top:0">Hebat, ${esc(studentName)}!</h2><p style="margin-bottom:0">Kamu telah menyelesaikan seluruh perjalanan di KOMPAK. Ini adalah langkah awal yang luar biasa untuk masa depanmu.</p></div>`;
+
+  const personaCard = persona
+    ? `<div class="score-card" style="--ac:${persona.color}"><span class="kicker">Persona gaya dirimu</span><div class="persona-head"><span class="persona-ico" style="--ac:${persona.color}">${persona.ico}</span><div><h3 style="margin:0 0 4px">${esc(persona.name)}</h3><p style="margin:0">${esc(persona.desc)}</p></div></div><p style="margin:0"><b>Saran eksplorasi:</b> ${esc(persona.advice)}</p><div class="persona-meta">${conf ? `<span><b>Keyakinan awal:</b> ${esc(conf.label)}</span>` : ''}${quizAgg.total ? `<span><b>Pemahaman materi (Unit 1-5):</b> ${quizAgg.correct} dari ${quizAgg.total} soal pilihan ganda tepat</span>` : ''}</div></div>`
+    : `<div class="score-card" style="--ac:#d97706"><span class="kicker">Persona gaya dirimu</span><p style="margin:0">${forTeacher ? 'Persona belum terbentuk (Kuesioner Awal format baru belum diisi).' : 'Lengkapi Kuesioner Awal (Peta Diriku) terlebih dahulu untuk memunculkan persona gaya dirimu.'}</p></div>`;
+
+  const stepsHtml = dream.steps.length
+    ? `<ol class="dream-steps">${dream.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`
+    : '<p class="mu">Belum diisi pada Unit 5.</p>';
+
+  const dreamCard = `<div class="card"><span class="tag">Peta mimpimu</span><div class="dream-grid">
+<div class="dream-card"><h4>Target utamamu</h4><p>${esc(dream.target || 'Belum diisi pada Unit 5.')}</p></div>
+<div class="dream-card"><h4>Rencana 30 hari ke depanmu</h4>${stepsHtml}</div>
+<div class="dream-card"><h4>Hal baru yang kamu pelajari</h4><p>${dream.halBaru ? `"${esc(dream.halBaru)}"` : 'Belum diisi pada Refleksi Akhir.'}</p></div>
+<div class="dream-card"><h4>Komitmenmu</h4><p>${esc(dream.komitmen || 'Belum diisi pada Refleksi Akhir.')}</p></div>
+</div></div>`;
+
+  const scaleCard = rSum
+    ? `<div class="score-card" style="--ac:#1556c0"><span class="kicker">Ringkasan skala refleksi akhir</span><h3 style="margin:0 0 4px">Rata-rata kesiapan: ${f1(rSum.avg)} / 4,0 (${rSum.total}/${rSum.max})</h3><div class="bar" style="margin-top:8px"><i style="width:${rSum.pct}%"></i></div></div>`
+    : '';
+
+  const closingCard = forTeacher
+    ? ''
+    : `<div class="card"><p style="margin-top:0">${esc(REFLECTION.closingNote)}</p><div class="result-actions no-print"><button type="button" class="btn" data-t="profil">Kembali ke Beranda</button><button type="button" class="btn alt" id="print-res">Cetak / Simpan hasil</button><button type="button" class="btn-ghost" id="edit-ref">Ubah jawaban refleksi</button></div></div>`;
+
+  return `${heroCard}${personaCard}${dreamCard}${scaleCard}${closingCard}`;
+}
 
 // ---------- Dashboard Siswa ----------
 const TABS = [['profil', 'Profil'], ['kuesioner', 'Kuesioner'], ...UNITS.map(u => ['u' + u.n, 'Unit ' + u.n]), ['refleksi', 'Refleksi']];
@@ -475,9 +595,9 @@ async function studentView() {
 function profilHtml() {
   const locked = !D.cls;
   const n = TABS.filter(([k]) => k !== 'profil' && isDone(k)).length, pct = Math.round(n / TOTAL * 100);
-  const qScore = calcKuesionerScore(D.q?.answers);
-  const rFb = calcReflectionFeedback(D.r?.answers, D.q?.answers);
-  const dTxt = rFb ? fmtDelta(rFb.delta, rFb.hasQ) : '';
+  const persona = getPersona(D.q?.answers);
+  const conf = getConfidence(D.q?.answers);
+  const rSum = calcReflectionSummary(D.r?.answers);
 
   const fbList = (D.feedbacks || []).map(f =>
     `<div class="fb-item"><div class="fb-head"><b>${esc(f.teacher_name || 'Guru BK')}</b><span class="mu" style="font-size:.8rem">${fmtDate(f.created_at)}</span></div><p class="fb-body">${esc(f.message)}</p></div>`
@@ -488,18 +608,18 @@ function profilHtml() {
 <p style="margin:0;font-size:.93rem">Kamu belum bergabung ke kelas bimbingan. Masukkan kode kelas dari Guru BK pada kolom di bawah ini agar materi unit dan kuesioner terbuka.</p>
 </div>` : '';
 
-  const qBox = qScore ? `<div class="score-card" style="--ac:${qScore.color}">
-<span class="kicker">Hasil kuesioner awal</span>
-<h3 style="margin:0 0 4px">Kategori: ${qScore.range} (${qScore.total}/20)</h3>
-<p style="margin:0 0 8px">${qScore.desc}</p>
-<div class="bar"><i style="width:${qScore.pct}%;background:${qScore.color}"></i></div>
+  const qBox = persona ? `<div class="score-card" style="--ac:${persona.color}">
+<span class="kicker">Persona gaya dirimu (Kuesioner Awal)</span>
+<div class="persona-head"><span class="persona-ico" style="--ac:${persona.color}">${persona.ico}</span><div><h3 style="margin:0 0 4px">${esc(persona.name)}</h3><p style="margin:0">${esc(persona.desc)}</p></div></div>
+<p style="margin:0"><b>Saran eksplorasi:</b> ${esc(persona.advice)}</p>
+${conf ? `<p class="mu" style="margin:6px 0 0;font-size:.86rem">Keyakinan awal: ${esc(conf.label)}</p>` : ''}
 </div>` : '';
 
-  const rBox = rFb ? `<div class="score-card" style="--ac:${rFb.color}">
-<span class="kicker">Ringkasan otomatis refleksi</span>
-<h3 style="margin:0 0 4px">${rFb.title} (${rFb.total}/20${dTxt ? ', ' + dTxt : ''})</h3>
-<p style="margin:0 0 8px">${rFb.feedback}</p>
-<div class="bar"><i style="width:${rFb.pct}%;background:${rFb.color}"></i></div>
+  const rBox = D.r ? `<div class="score-card" style="--ac:#16a34a">
+<span class="kicker">Refleksi akhir selesai</span>
+<h3 style="margin:0 0 4px">Hasil feedback otomatis KOMPAK siap dilihat</h3>
+<p style="margin:0 0 10px">${rSum ? `Skor refleksi pemahamanmu: ${rSum.total}/${rSum.max} (${rSum.pct}%). ` : ''}Buka halaman hasil untuk melihat persona dan peta mimpimu secara lengkap.</p>
+<button type="button" class="btn sm" data-t="refleksi">Lihat halaman hasil</button>
 </div>` : '';
 
   const progItems = TABS.filter(([k]) => k !== 'profil').map(([k]) => {
@@ -532,33 +652,32 @@ function renderStudent() {
   setTitle(tabItem ? tabItem[1] : 'Dashboard Siswa');
 
   let body;
-  const qScore = calcKuesionerScore(D.q?.answers);
-  const rFb = calcReflectionFeedback(D.r?.answers, D.q?.answers);
-  const dTxt = rFb ? fmtDelta(rFb.delta, rFb.hasQ) : '';
+  const persona = getPersona(D.q?.answers);
+  const conf = getConfidence(D.q?.answers);
 
   if (t === 'profil') body = profilHtml();
   else if (t === 'kuesioner') {
-    const scoreHtml = qScore ? `<div class="score-card" style="--ac:${qScore.color}">
-<span class="kicker">Skor kuesioner awal</span>
-<h3 style="margin:0 0 4px">Kategori: ${qScore.range} (${qScore.total}/20)</h3>
-<p style="margin:0 0 8px">${qScore.desc}</p>
-<div class="bar"><i style="width:${qScore.pct}%;background:${qScore.color}"></i></div>
-<p class="mu" style="font-size:.85rem;margin:6px 0 0">Rentang skor: 5-8 (Tahap Awal) · 9-12 (Perlu Pendalaman) · 13-16 (Cukup Siap) · 17-20 (Sangat Siap)</p></div>` : '';
-    body = `<div class="card"><span class="tag">Kuesioner</span><h2>${QUESTIONNAIRE.head}</h2>${QUESTIONNAIRE.html}${scoreHtml}<form id="sf" novalidate>${formHtml(QUESTIONNAIRE.fields, D.q?.answers)}<button type="submit" class="btn">${D.q ? 'Perbarui jawaban' : 'Simpan kuesioner'}</button></form></div><div class="warn">${INTRO.disclaimer}</div>`;
+    const scoreHtml = persona ? `<div class="score-card" style="--ac:${persona.color}">
+<span class="kicker">Persona gaya dirimu saat ini</span>
+<div class="persona-head"><span class="persona-ico" style="--ac:${persona.color}">${persona.ico}</span><div><h3 style="margin:0 0 4px">${esc(persona.name)}</h3><p style="margin:0">${esc(persona.desc)}</p></div></div>
+<p style="margin:0"><b>Saran eksplorasi:</b> ${esc(persona.advice)}</p>
+${conf ? `<p class="mu" style="margin:6px 0 0;font-size:.86rem">Keyakinan awal: ${esc(conf.label)}</p>` : ''}
+</div>` : '';
+    body = `<div class="card"><span class="tag">Kuesioner Awal</span><h2>${QUESTIONNAIRE.head}</h2>${QUESTIONNAIRE.html}${scoreHtml}<form id="sf" novalidate>${formHtml(QUESTIONNAIRE.fields, D.q?.answers)}<button type="submit" class="btn">${D.q ? 'Perbarui jawaban' : 'Simpan kuesioner'}</button></form></div><div class="warn">${INTRO.disclaimer}</div>`;
   }
   else if (t === 'refleksi') {
-    const fbHtml = rFb ? `<div class="score-card" style="--ac:${rFb.color}">
-<span class="kicker">Ringkasan otomatis refleksi</span>
-<h3 style="margin:0 0 4px">${rFb.title}</h3>
-<p style="margin:0 0 10px">${rFb.feedback}</p>
-<div class="bar"><i style="width:${rFb.pct}%;background:${rFb.color}"></i></div>
-<p class="mu" style="font-size:.85rem;margin:6px 0 0">Skor evaluasi diri: <b>${rFb.total}/20 (${rFb.pct}%)</b>${dTxt ? ` · ${dTxt}` : ''}</p></div>` : '';
-    body = `<div class="card"><span class="tag">Refleksi dan evaluasi</span><h2>${REFLECTION.head}</h2>${REFLECTION.html}${fbHtml}<form id="sf" novalidate>${formHtml(REFLECTION.fields, D.r?.answers)}<button type="submit" class="btn">${D.r ? 'Perbarui jawaban' : 'Kirim refleksi'}</button></form></div>${D.r ? `<div class="card">${REFLECTION.closing}</div>` : ''}`;
+    if (D.r && !S.editRefleksi) {
+      body = resultViewHtml(S.profile.full_name || 'Siswa', D.q?.answers, D.units, D.r.answers, { forTeacher: false });
+    } else {
+      const backBtn = D.r ? `<button type="button" class="btn alt" id="back-res" style="margin-left:8px">Kembali ke halaman hasil</button>` : '';
+      body = `<div class="card"><span class="tag">Refleksi Akhir</span><h2>${REFLECTION.head}</h2>${REFLECTION.html}<form id="sf" novalidate>${formHtml(REFLECTION.fields, D.r?.answers)}<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="submit" class="btn">${D.r ? 'Perbarui jawaban' : 'Kirim refleksi'}</button>${backBtn}</div></form></div>`;
+    }
   }
   else {
     const u = UNITS[t.slice(1) - 1], row = D.units[u.n];
+    const quizBox = unitQuizReviewHtml(calcUnitQuiz(u, row?.answers));
     body = `<div class="card"><span class="tag">Unit ${u.n}</span><h2>${u.t}</h2><p class="mu">${u.d}</p>${u.html}</div>
-<div class="card"><span class="tag">Aktivitas</span><p>${u.act.intro}</p><form id="sf" novalidate>${formHtml(u.act.fields, row?.answers)}<button type="submit" class="btn">${row ? 'Perbarui jawaban' : 'Simpan dan tandai selesai'}</button></form></div>`;
+<div class="card"><span class="tag">Aktivitas Unit ${u.n}</span><p>${u.act.intro}</p>${quizBox}<form id="sf" novalidate>${formHtml(u.act.fields, row?.answers)}<button type="submit" class="btn">${row ? 'Perbarui jawaban' : 'Simpan dan tandai selesai'}</button></form></div>`;
   }
 
   const i = TABS.findIndex(x => x[0] === t), prev = TABS[i - 1], next = (locked ? null : TABS[i + 1]);
@@ -571,6 +690,7 @@ function renderStudent() {
 
   bindTopbar(() => {
     if (!confirmLeaveStudent('profil')) return;
+    S.editRefleksi = false;
     S.tab = 'profil'; renderStudent(); window.scrollTo(0, 0);
   });
   bindAccordion();
@@ -582,12 +702,32 @@ function renderStudent() {
       return toast('Akses terkunci. Masukkan kode kelas Guru BK di tab Profil terlebih dahulu.', true);
     }
     if (!confirmLeaveStudent(targetTab)) return;
+    S.editRefleksi = false;
     S.tab = targetTab; renderStudent(); window.scrollTo(0, 0);
   });
 
   const me = S.user.id;
   if (t === 'kuesioner') bindForm(QUESTIONNAIRE.fields, a => upsert('questionnaire_responses', { student_id: me, answers: a }, 'student_id'));
-  else if (t === 'refleksi') bindForm(REFLECTION.fields, a => upsert('reflections', { student_id: me, answers: a }, 'student_id'));
+  else if (t === 'refleksi') {
+    if (D.r && !S.editRefleksi) {
+      const printBtn = document.getElementById('print-res');
+      if (printBtn) printBtn.onclick = () => window.print();
+      const editBtn = document.getElementById('edit-ref');
+      if (editBtn) editBtn.onclick = () => { S.editRefleksi = true; renderStudent(); window.scrollTo(0, 0); };
+    } else {
+      bindForm(REFLECTION.fields, a => upsert('reflections', { student_id: me, answers: a }, 'student_id'), {
+        afterSave: () => { S.editRefleksi = false; }
+      });
+      const backBtn = document.getElementById('back-res');
+      if (backBtn) backBtn.onclick = () => {
+        if (formDirty && !confirm('Perubahan pada formulir belum disimpan. Kembali ke halaman hasil?')) return;
+        formDirty = false;
+        S.editRefleksi = false;
+        renderStudent();
+        window.scrollTo(0, 0);
+      };
+    }
+  }
   else if (t[0] === 'u') bindForm(UNITS[t.slice(1) - 1].act.fields, a => upsert('unit_progress', { student_id: me, unit: +t.slice(1), answers: a, completed: true }, 'student_id,unit'));
   else {
     const jf = document.getElementById('jf');
@@ -660,62 +800,73 @@ async function loadClass(cid, keepOpen = false) {
 // ---------- Ringkasan kelas (grafik) ----------
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const f1 = v => v == null ? '-' : v.toFixed(1).replace('.', ',');
-const ASPEK = [
-  ['Mengenal diri (minat, bakat, kemampuan)', ['s1', 's2'], ['s1']],
-  ['Mengenal pilihan pekerjaan dan pendidikan', ['s3', 's4'], ['s2']],
-  ['Menyusun langkah menuju cita-cita', ['s5'], ['s5']]
+const REFLEKSI_ASPEK = [
+  ['Mengenal minat dan bakat setelah materi', 's1'],
+  ['Memahami beda Universitas dan Politeknik', 's2'],
+  ['Sadar memilih karier tidak ikut-ikutan teman', 's3'],
+  ['Mulai berdiskusi dengan orang tua atau guru', 's4']
 ];
-const HANYA_AKHIR = [['Memahami pengaruh lingkungan', 's3'], ['Mempertimbangkan pilihan karier', 's4']];
 const bar = (label, pct, text, cls = '') => `<div class="br"><span class="bl">${label}</span><div class="bt"><i class="${cls}" style="width:${Math.max(0, Math.min(100, pct))}%"></i></div><b>${text}</b></div>`;
 
 function summaryHtml() {
   const R = T.rows, n = R.length;
   if (!n) return '';
   const withQ = R.filter(r => r.q), withR = R.filter(r => r.r);
-  const vals = (rows, key, ks) => ks.flatMap(k => rows.map(r => +r[key].answers[k]).filter(Boolean));
   const meanProg = Math.round(avg(R.map(r => r.pct)) || 0);
   const done = R.filter(r => r.pct === 100).length, none = R.filter(r => r.pct === 0);
-  const steps = [['Kuesioner', r => !!r.q], ...UNITS.map(u => ['Unit ' + u.n + ': ' + u.t, r => r.units.some(x => x.unit === u.n)]), ['Refleksi', r => !!r.r]];
+  const steps = [['Kuesioner Awal', r => !!r.q], ...UNITS.map(u => ['Unit ' + u.n + ': ' + u.t, r => r.units.some(x => x.unit === u.n)]), ['Refleksi Akhir', r => !!r.r]];
   const langkah = steps.map(([l, f]) => { const c = R.filter(f).length; return bar(esc(l), c / n * 100, c + '/' + n); }).join('');
-  const aspek = ASPEK.map(([l, qa, ra]) => {
-    const a = avg(vals(withQ, 'q', qa)), b = avg(vals(withR, 'r', ra));
-    const d = a != null && b != null ? b - a : null;
-    const dt = d == null ? '' : ' <span class="mu">(' + (d > 0.05 ? 'naik ' : d < -0.05 ? 'turun ' : 'tetap ') + (Math.abs(d) > 0.05 ? f1(Math.abs(d)) : '') + ')</span>';
-    return `<div class="asp">${esc(l)}${dt}</div>${bar('Awal', (a || 0) / 4 * 100, f1(a), 'a')}${bar('Akhir', (b || 0) / 4 * 100, f1(b))}`;
+
+  const withPersona = withQ.filter(r => getPersona(r.q.answers));
+  const personaBars = Object.values(PERSONAS).map(p => {
+    const c = withPersona.filter(r => String(r.q.answers.pg1 || '').toLowerCase() === p.code).length;
+    return bar(esc(p.name), withPersona.length ? c / withPersona.length * 100 : 0, c);
   }).join('');
-  const akhirSaja = HANYA_AKHIR.map(([l, k]) => bar(esc(l), (avg(vals(withR, 'r', [k])) || 0) / 4 * 100, f1(avg(vals(withR, 'r', [k]))))).join('');
-  const lanjutF = QUESTIONNAIRE.fields.find(f => f.k === 'lanjut');
-  const lanjut = lanjutF.o.map(o => { const c = withQ.filter(r => r.q.answers.lanjut === o).length; return bar(esc(o), withQ.length ? c / withQ.length * 100 : 0, c); }).join('');
-  const cita = {};
-  withQ.forEach(r => { const t = String(r.q.answers.cita || '').trim().toLowerCase(); if (t) cita[t] = (cita[t] || 0) + 1; });
-  const citaHtml = Object.entries(cita).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([t, c]) => `<span class="chip">${esc(t)}${c > 1 ? ' ×' + c : ''}</span>`).join('') || '<p class="mu">Belum ada data.</p>';
+
+  const confField = QUESTIONNAIRE.fields.find(f => f.k === 'pg2');
+  const withConf = withQ.filter(r => getConfidence(r.q.answers));
+  const confBars = (confField?.o || []).map(o => {
+    const c = withConf.filter(r => String(r.q.answers.pg2 || '').toLowerCase() === o.v).length;
+    return bar(esc(o.l), withConf.length ? c / withConf.length * 100 : 0, c);
+  }).join('');
+
+  const valsR = k => withR.map(r => +r.r?.answers?.[k]).filter(v => v >= 1 && v <= 4);
+  const aspekBars = REFLEKSI_ASPEK.map(([l, k]) => {
+    const v = avg(valsR(k));
+    return bar(esc(l), (v || 0) / 4 * 100, f1(v));
+  }).join('');
+
+  const quizStats = R.map(r => calcAllUnitQuiz(r.units)).filter(q => q.total > 0);
+  const quizAvgPct = quizStats.length ? Math.round(avg(quizStats.map(q => (q.correct / q.total) * 100))) : null;
+
   return `<div class="stats"><div class="stat"><b>${n}</b><span>Siswa bergabung</span></div><div class="stat"><b>${meanProg}%</b><span>Rata-rata progres</span></div><div class="stat"><b>${done}</b><span>Selesai semua</span></div><div class="stat"><b>${none.length}</b><span>Belum mulai</span></div></div>
 <div class="card"><h3 style="margin-top:0">Penyelesaian per langkah</h3><p class="mu" style="margin-top:0">Jumlah siswa yang sudah menyelesaikan tiap langkah.</p>${langkah}${none.length ? `<p class="mu" style="margin-bottom:0"><b>Belum mulai:</b> ${none.map(r => esc(r.name)).join(', ')}</p>` : ''}</div>
-<div class="card"><h3 style="margin-top:0">Pemahaman siswa: awal dan akhir</h3><div class="lg"><span><i style="background:#9cc2ff"></i>Awal (kuesioner)</span><span><i style="background:var(--b7)"></i>Akhir (refleksi)</span></div>${aspek}<div class="asp">Hanya ditanyakan di refleksi</div>${akhirSaja}
-<p class="mu" style="font-size:.85rem;margin-bottom:0">Rata-rata skala 1-4 (1 = sangat tidak sesuai, 4 = sangat sesuai). Dihitung dari ${withQ.length} siswa yang mengisi kuesioner dan ${withR.length} siswa yang mengisi refleksi. Pernyataan awal dan akhir tidak persis sama, jadi baca sebagai gambaran kasar, bukan nilai atau diagnosis.</p></div>
-<div class="grid" style="margin-bottom:16px"><div class="card"><h3 style="margin-top:0">Rencana setelah sekolah</h3>${lanjut}<p class="mu" style="font-size:.85rem;margin-bottom:0">Dari ${withQ.length} siswa yang mengisi kuesioner. Rencana ini bisa berubah.</p></div>
-<div class="card"><h3 style="margin-top:0">Cita-cita yang ditulis siswa</h3>${citaHtml}</div></div>`;
+<div class="grid" style="margin-bottom:16px">
+  <div class="card"><h3 style="margin-top:0">Distribusi persona gaya dirimu</h3>${personaBars}<p class="mu" style="font-size:.85rem;margin-bottom:0">Dari ${withPersona.length} siswa yang mengisi Kuesioner Awal format baru.</p></div>
+  <div class="card"><h3 style="margin-top:0">Tingkat keyakinan masa depan (awal)</h3>${confBars}<p class="mu" style="font-size:.85rem;margin-bottom:0">Dari ${withConf.length} siswa yang mengisi Kuesioner Awal format baru.</p></div>
+</div>
+<div class="card"><h3 style="margin-top:0">Refleksi akhir dan pemahaman materi kelas</h3>${aspekBars}${quizAvgPct != null ? `<div class="asp">Ketepatan kuis pemahaman unit</div>${bar('Rata-rata kelas', quizAvgPct, quizAvgPct + '%')}` : ''}
+<p class="mu" style="font-size:.85rem;margin-bottom:0">Skala refleksi 1-4 (1 = Sangat Tidak Setuju, 4 = Sangat Setuju), dihitung dari ${withR.length} siswa yang mengisi Refleksi Akhir. Gunakan sebagai bahan percakapan bimbingan.</p></div>`;
 }
 
 function studentChart(r) {
-  const qv = ks => ks.map(k => +r.q?.answers?.[k]).filter(Boolean), rv = ks => ks.map(k => +r.r?.answers?.[k]).filter(Boolean);
-  const steps = [['Kuesioner', !!r.q], ...UNITS.map(u => ['Unit ' + u.n, r.units.some(x => x.unit === u.n)]), ['Refleksi', !!r.r]];
+  const steps = [['Kuesioner Awal', !!r.q], ...UNITS.map(u => ['Unit ' + u.n, r.units.some(x => x.unit === u.n)]), ['Refleksi Akhir', !!r.r]];
   const chips = steps.map(([l, d]) => `<span class="chip ${d ? 'ok' : 'no'}">${d ? CHECK_ICO : ''}<span>${l}</span></span>`).join('');
-  let skala = '<p class="mu">Belum ada jawaban skala (kuesioner atau refleksi belum diisi).</p>';
-  if (r.q || r.r) {
-    const aspek = ASPEK.map(([l, qa, ra]) => { const a = avg(qv(qa)), b = avg(rv(ra)); return `<div class="asp">${esc(l)}</div>${bar('Awal', (a || 0) / 4 * 100, f1(a), 'a')}${bar('Akhir', (b || 0) / 4 * 100, f1(b))}`; }).join('');
-    const saja = HANYA_AKHIR.map(([l, k]) => { const v = avg(rv([k])); return bar(esc(l), (v || 0) / 4 * 100, f1(v)); }).join('');
-    skala = `<div class="lg"><span><i style="background:#9cc2ff"></i>Awal (kuesioner)</span><span><i style="background:var(--b7)"></i>Akhir (refleksi)</span></div>${aspek}<div class="asp">Hanya ditanyakan di refleksi</div>${saja}<p class="mu" style="font-size:.85rem">Skala 1-4 (1 = sangat tidak sesuai, 4 = sangat sesuai). Ini pandangan siswa tentang dirinya, bukan nilai atau diagnosis. Pernyataan awal dan akhir tidak persis sama.</p>`;
+  let skala = '<p class="mu">Belum ada jawaban skala refleksi akhir.</p>';
+  if (r.r?.answers) {
+    const hasScale = REFLEKSI_ASPEK.some(([, k]) => +r.r.answers[k] >= 1);
+    if (hasScale) {
+      skala = REFLEKSI_ASPEK.map(([l, k]) => {
+        const v = +r.r.answers[k] || 0;
+        return bar(esc(l), (v / 4) * 100, v ? `${v}/4` : '-');
+      }).join('') + '<p class="mu" style="font-size:.85rem">Skala 1-4 (1 = Sangat Tidak Setuju, 4 = Sangat Setuju).</p>';
+    }
   }
-  const profil = r.q ? `<p style="margin:0 0 12px"><b>Cita-cita:</b> ${esc(r.q.answers.cita || '-')}<br><b>Rencana setelah sekolah:</b> ${esc(r.q.answers.lanjut || '-')}</p>` : '<p class="mu" style="margin:0 0 12px">Kuesioner belum diisi, jadi cita-cita belum diketahui.</p>';
+  const autoFeedback = (r.q || r.r || r.units.length)
+    ? resultViewHtml(r.name, r.q?.answers, r.units, r.r?.answers, { forTeacher: true })
+    : '<p class="mu">Siswa belum mengisi kuesioner maupun unit pembelajaran.</p>';
 
-  const qScore = calcKuesionerScore(r.q?.answers);
-  const rFb = calcReflectionFeedback(r.r?.answers, r.q?.answers);
-  const dTxt = rFb ? fmtDelta(rFb.delta, rFb.hasQ) : '';
-  const scoreCard = qScore ? `<div class="score-card" style="--ac:${qScore.color};margin:10px 0"><b>Skor kuesioner awal:</b> ${qScore.total}/20 (${qScore.range})<br><span class="mu" style="font-size:.85rem">${qScore.desc}</span></div>` : '';
-  const fbCard = rFb ? `<div class="score-card" style="--ac:${rFb.color};margin:10px 0"><b>Evaluasi refleksi akhir:</b> ${rFb.total}/20 (${rFb.title})${dTxt ? ` · <b>${dTxt}</b>` : ''}<br><span class="mu" style="font-size:.85rem">${rFb.feedback}</span></div>` : '';
-
-  return `<h3>Ringkasan siswa</h3>${profil}${scoreCard}${fbCard}${bar('Progres', r.pct, r.pct + '%')}<div style="margin:8px 0">${chips}</div>${skala}`;
+  return `<h3>Ringkasan dan hasil feedback otomatis</h3>${autoFeedback}<div class="res-sep">${bar('Progres keseluruhan', r.pct, r.pct + '%')}</div><div style="margin:8px 0">${chips}</div><h3>Aspek skala refleksi akhir</h3>${skala}`;
 }
 
 function classPanel(c) {
@@ -727,8 +878,11 @@ function classPanel(c) {
 
   return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap"><div><h2 style="margin:0 0 4px">${esc(c.name)}</h2><p class="mu" style="margin:0">Bagikan kode kelas ini kepada siswa:</p></div><button type="button" class="btn-ghost" id="del-cls">Hapus kelas</button></div><div class="code-row"><div class="code">${esc(c.code)}</div><button type="button" class="btn sm alt" id="copy-code">Salin kode</button></div></div>
 ${summaryHtml()}
-<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0">Siswa yang bergabung (${T.rows.length})</h3>${T.rows.length ? '<button type="button" class="btn sm" id="csv">Unduh CSV</button>' : ''}</div>${T.rows.length ? `<div class="tw"><table><thead><tr><th scope="col">Nama</th><th scope="col">NIS</th><th scope="col">Cita-cita</th><th scope="col">Kuesioner</th><th scope="col">Unit</th><th scope="col">Refleksi</th><th scope="col">Progres</th><th scope="col">Aksi</th></tr></thead><tbody>
-${T.rows.map(r => `<tr class="${open && open.id === r.id ? 'row-on' : ''}"><td>${esc(r.name)}</td><td>${esc(uname(r.email))}</td><td style="max-width:170px;overflow:hidden;text-overflow:ellipsis">${esc(r.q?.answers?.cita || '-')}</td><td>${r.q ? '<span class="st-ok">Selesai</span>' : '<span class="st-no">Belum</span>'}</td><td>${r.units.length}/5</td><td>${r.r ? '<span class="st-ok">Selesai</span>' : '<span class="st-no">Belum</span>'}</td><td><div class="prog-cell"><div class="bar"><i style="width:${r.pct}%"></i></div><span class="pct-txt">${r.pct}%</span></div></td><td><button type="button" class="btn sm${open && open.id === r.id ? ' alt' : ''}" data-o="${r.id}">${open && open.id === r.id ? 'Dibuka' : 'Lihat'}</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mu">Belum ada siswa yang bergabung.</p>'}</div>
+<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0">Siswa yang bergabung (${T.rows.length})</h3>${T.rows.length ? '<button type="button" class="btn sm" id="csv">Unduh CSV</button>' : ''}</div>${T.rows.length ? `<div class="tw"><table><thead><tr><th scope="col">Nama</th><th scope="col">NIS</th><th scope="col">Persona</th><th scope="col">Kuesioner</th><th scope="col">Unit</th><th scope="col">Refleksi</th><th scope="col">Progres</th><th scope="col">Aksi</th></tr></thead><tbody>
+${T.rows.map(r => {
+  const pName = getPersona(r.q?.answers)?.name || '-';
+  return `<tr class="${open && open.id === r.id ? 'row-on' : ''}"><td>${esc(r.name)}</td><td>${esc(uname(r.email))}</td><td>${esc(pName)}</td><td>${r.q ? '<span class="st-ok">Selesai</span>' : '<span class="st-no">Belum</span>'}</td><td>${r.units.length}/5</td><td>${r.r ? '<span class="st-ok">Selesai</span>' : '<span class="st-no">Belum</span>'}</td><td><div class="prog-cell"><div class="bar"><i style="width:${r.pct}%"></i></div><span class="pct-txt">${r.pct}%</span></div></td><td><button type="button" class="btn sm${open && open.id === r.id ? ' alt' : ''}" data-o="${r.id}">${open && open.id === r.id ? 'Dibuka' : 'Lihat'}</button></td></tr>`;
+}).join('')}</tbody></table></div>` : '<p class="mu">Belum ada siswa yang bergabung.</p>'}</div>
 ${open ? `<div class="card" id="detail"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">${esc(open.name)}</h2><button type="button" class="btn sm alt" id="tutup">Tutup</button></div><p class="mu">${esc(uname(open.email))}</p><div class="warn">Jawaban ini adalah gambaran diri menurut siswa, bukan diagnosis atau penilaian mutlak. Gunakan sebagai bahan percakapan bimbingan.</div>
 ${studentChart(open)}
 <div class="card" style="background:var(--b0);border-color:var(--b5);margin:20px 0">
@@ -744,28 +898,33 @@ ${fbsHtml || '<p class="mu">Belum ada catatan bimbingan untuk siswa ini.</p>'}
 </form>
 </div>
 <h3>${QUESTIONNAIRE.title}</h3>${answersHtml(QUESTIONNAIRE.fields, open.q?.answers)}
-${UNITS.map(u => `<h3>Unit ${u.n}: ${u.t}</h3>${answersHtml(u.act.fields, open.units.find(x => x.unit === u.n)?.answers)}`).join('')}
+${UNITS.map(u => `<h3>Unit ${u.n}: ${u.t}</h3>${answersHtml(u.act.fields, open.units.find(x => x.unit === u.n)?.answers, true)}`).join('')}
 <h3>${REFLECTION.title}</h3>${answersHtml(REFLECTION.fields, open.r?.answers)}</div>` : ''}`;
 }
 
 function buildCsv(c) {
   const safe = v => { let t = String(v ?? ''); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
-  const head = ['Nama', 'NIS', 'Kelas', 'Kuesioner selesai', 'Skor kuesioner', 'Kategori kuesioner', 'Unit selesai (dari 5)', 'Refleksi selesai', 'Skor refleksi', 'Progres (%)'];
+  const head = ['Nama', 'NIS', 'Kelas', 'Kuesioner selesai', 'Persona Gaya Dirimu', 'Keyakinan awal', 'Unit selesai (dari 5)', 'Skor kuis unit', 'Refleksi selesai', 'Skor refleksi (dari 16)', 'Target utama', 'Progres (%)'];
   const cols = [];
-  QUESTIONNAIRE.fields.forEach(f => { head.push('Kuesioner: ' + f.l); cols.push(r => r.q?.answers?.[f.k]); });
-  UNITS.forEach(u => u.act.fields.forEach(f => { head.push('Unit ' + u.n + ': ' + f.l); cols.push(r => r.units.find(x => x.unit === u.n)?.answers?.[f.k]); }));
-  REFLECTION.fields.forEach(f => { head.push('Refleksi: ' + f.l); cols.push(r => r.r?.answers?.[f.k]); });
+  QUESTIONNAIRE.fields.forEach(f => { head.push('Kuesioner: ' + f.l); cols.push(r => formatAnswerText(f, r.q?.answers?.[f.k])); });
+  UNITS.forEach(u => u.act.fields.forEach(f => { head.push('Unit ' + u.n + ': ' + f.l); cols.push(r => formatAnswerText(f, r.units.find(x => x.unit === u.n)?.answers?.[f.k])); }));
+  REFLECTION.fields.forEach(f => { head.push('Refleksi: ' + f.l); cols.push(r => formatAnswerText(f, r.r?.answers?.[f.k])); });
   const rows = T.rows.map(r => {
-    const qs = calcKuesionerScore(r.q?.answers);
-    const rs = calcReflectionFeedback(r.r?.answers, r.q?.answers);
+    const persona = getPersona(r.q?.answers);
+    const conf = getConfidence(r.q?.answers);
+    const quizAgg = calcAllUnitQuiz(r.units);
+    const rSum = calcReflectionSummary(r.r?.answers);
+    const dream = getDreamMap(r.units, r.r?.answers);
     return [
       r.name, uname(r.email), c.name,
       r.q ? 'Ya' : 'Belum',
-      qs ? qs.total : '-',
-      qs ? qs.range : '-',
+      persona ? persona.name : '-',
+      conf ? conf.label : '-',
       r.units.length,
+      quizAgg.total ? `${quizAgg.correct}/${quizAgg.total}` : '-',
       r.r ? 'Ya' : 'Belum',
-      rs ? rs.total : '-',
+      rSum ? rSum.total : '-',
+      dream.target || '-',
       r.pct,
       ...cols.map(g => g(r))
     ];

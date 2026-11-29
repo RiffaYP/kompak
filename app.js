@@ -666,8 +666,13 @@ ${conf ? `<p class="mu" style="margin:6px 0 0;font-size:.86rem">Keyakinan awal: 
     if (D.r && !S.editRefleksi) {
       body = resultViewHtml(S.profile.full_name || 'Siswa', D.q?.answers, D.units, D.r.answers, { forTeacher: false });
     } else {
+      const rInit = D.r?.answers ? {
+        ...D.r.answers,
+        hal_baru: D.r.answers.hal_baru || D.r.answers.baru || '',
+        komitmen: D.r.answers.komitmen || D.r.answers.pilihan || ''
+      } : {};
       const backBtn = D.r ? `<button type="button" class="btn alt" id="back-res">Kembali ke halaman hasil</button>` : '';
-      body = `<div class="card"><span class="tag">Refleksi Akhir</span><h2>${REFLECTION.head}</h2>${REFLECTION.html}<form id="sf" novalidate>${formHtml(REFLECTION.fields, D.r?.answers)}<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="submit" class="btn">${D.r ? 'Perbarui jawaban' : 'Kirim refleksi'}</button>${backBtn}</div></form></div>`;
+      body = `<div class="card"><span class="tag">Refleksi Akhir</span><h2>${REFLECTION.head}</h2>${REFLECTION.html}<form id="sf" novalidate>${formHtml(REFLECTION.fields, rInit)}<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="submit" class="btn">${D.r ? 'Perbarui jawaban' : 'Kirim refleksi'}</button>${backBtn}</div></form></div>`;
     }
   }
   else {

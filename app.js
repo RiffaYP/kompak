@@ -131,13 +131,11 @@ function calcReflectionSummary(rAns) {
   return { total, max, avg: total / ks.length, pct: Math.round((total / max) * 100) };
 }
 
-// Tarik data Peta Mimpimu dari Unit 5 dan Refleksi Akhir (dengan fallback aman)
+// Tarik data Peta Mimpimu dari Unit 5 dan Refleksi Akhir
 function getDreamMap(unitsSource, rAns) {
   const uMap = normalizeUnitsMap(unitsSource);
   const u5 = uMap[5]?.answers || {};
-  const u3 = uMap[3]?.answers || {};
-  const u4 = uMap[4]?.answers || {};
-  const target = u5.target_utama || u4.timbang_pilihan || u3.cita_citaku || u5.tujuan || '';
+  const target = u5.target_utama || u5.tujuan || '';
   const steps = [u5.langkah1, u5.langkah2, u5.langkah3].filter(Boolean);
   const halBaru = rAns?.hal_baru || rAns?.baru || '';
   const komitmen = rAns?.komitmen || rAns?.pilihan || '';
@@ -538,13 +536,13 @@ function resultViewHtml(studentName, qAns, unitsSource, rAns, opts = {}) {
 <div class="dream-card"><h4>Komitmenmu</h4><p>${esc(dream.komitmen || 'Belum diisi pada Refleksi Akhir.')}</p></div>
 </div></div>`;
 
-  const scaleCard = rSum
+  const scaleCard = forTeacher && rSum
     ? `<div class="score-card" style="--ac:#1556c0"><span class="kicker">Ringkasan skala refleksi akhir</span><h3 style="margin:0 0 4px">Rata-rata kesiapan: ${f1(rSum.avg)} / 4,0 (${rSum.total}/${rSum.max})</h3><div class="bar" style="margin-top:8px"><i style="width:${rSum.pct}%"></i></div></div>`
     : '';
 
   const closingCard = forTeacher
     ? ''
-    : `<div class="card"><p style="margin-top:0">${esc(REFLECTION.closingNote)}</p><div class="result-actions no-print"><button type="button" class="btn" data-t="profil">Kembali ke Beranda</button><button type="button" class="btn alt" id="print-res">Cetak / Simpan hasil</button><button type="button" class="btn-ghost" id="edit-ref">Ubah jawaban refleksi</button></div></div>`;
+    : `<div class="card"><p style="margin-top:0">${esc(REFLECTION.closingNote)}</p><div class="result-actions no-print"><button type="button" class="btn" data-t="profil">Kembali ke Profil</button><button type="button" class="btn alt" id="print-res">Cetak / Simpan hasil</button><button type="button" class="btn-ghost" id="edit-ref">Ubah jawaban refleksi</button></div></div>`;
 
   return `${heroCard}${personaCard}${dreamCard}${scaleCard}${closingCard}`;
 }
@@ -597,7 +595,6 @@ function profilHtml() {
   const n = TABS.filter(([k]) => k !== 'profil' && isDone(k)).length, pct = Math.round(n / TOTAL * 100);
   const persona = getPersona(D.q?.answers);
   const conf = getConfidence(D.q?.answers);
-  const rSum = calcReflectionSummary(D.r?.answers);
 
   const fbList = (D.feedbacks || []).map(f =>
     `<div class="fb-item"><div class="fb-head"><b>${esc(f.teacher_name || 'Guru BK')}</b><span class="mu" style="font-size:.8rem">${fmtDate(f.created_at)}</span></div><p class="fb-body">${esc(f.message)}</p></div>`
@@ -618,7 +615,7 @@ ${conf ? `<p class="mu" style="margin:6px 0 0;font-size:.86rem">Keyakinan awal: 
   const rBox = D.r ? `<div class="score-card" style="--ac:#16a34a">
 <span class="kicker">Refleksi akhir selesai</span>
 <h3 style="margin:0 0 4px">Hasil feedback otomatis KOMPAK siap dilihat</h3>
-<p style="margin:0 0 10px">${rSum ? `Skor refleksi pemahamanmu: ${rSum.total}/${rSum.max} (${rSum.pct}%). ` : ''}Buka halaman hasil untuk melihat persona dan peta mimpimu secara lengkap.</p>
+<p style="margin:0 0 10px">Buka halaman hasil untuk melihat persona gaya dirimu dan peta mimpimu secara lengkap.</p>
 <button type="button" class="btn sm" data-t="refleksi">Lihat halaman hasil</button>
 </div>` : '';
 

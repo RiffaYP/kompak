@@ -30,7 +30,7 @@ Aplikasi web bimbingan karier interaktif berbasis static web (HTML, CSS, Vanilla
 2. Masuk ke **SQL Editor**, buat query baru, tempel seluruh kode dari `schema.sql`, lalu klik **Run**.
    - Skema ini membuat seluruh tabel, trigger keamanan (mencegah eskalasi role ke admin dari pendaftaran publik), dan kebijakan RLS. Aman dijalankan berulang kali (idempoten).
 3. Buat akun Administrator terlebih dahulu (daftar lewat form biasa atau Supabase Authentication > Users), lalu ubah perannya di SQL Editor:
-   - `update public.profiles set role = 'admin', full_name = 'Fahri Arifin' where email = 'fahri.arifin@kompak.online';`
+   - `update public.profiles set role = 'admin', full_name = 'Fahri Arifin' where email = 'kp.systemvault@gmail.com';`
 4. Masuk ke **Project Settings > API**. Pastikan nilai **Project URL** dan **anon public key** sesuai dengan yang tercantum di `config.js`.
 5. Masuk ke **Authentication > Providers > Email**. Aktifkan **Enable Email provider** dan **Enable email signups**, serta nonaktifkan **Confirm email** agar akun pengguna dapat langsung masuk setelah pendaftaran.
 6. Masuk ke **Authentication > URL Configuration**. Pada kolom **Site URL**, masukkan alamat website produksi: `https://kompak.online`.

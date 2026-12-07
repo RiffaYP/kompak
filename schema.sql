@@ -257,4 +257,4 @@ create policy fb_del on public.student_feedback for delete to authenticated
   using (teacher_id = auth.uid() or public.is_admin());
 
 -- Menjadikan akun sebagai Administrator di SQL Editor:
---   update public.profiles set role = 'admin', full_name = 'Fahri Arifin' where email = 'fahri.arifin@kompak.online';
+--   update public.profiles set role = 'admin', full_name = 'Fahri Arifin' where email = 'kp.systemvault@gmail.com';
